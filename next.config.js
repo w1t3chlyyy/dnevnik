@@ -1,4 +1,4 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextConfig = {experimental:{outputFileTracingIncludes:{"/api/telegram":["./asr-runtime/**/*"]}}};
 
 module.exports = nextConfig;

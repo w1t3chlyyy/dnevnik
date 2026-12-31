@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/check-telegram.mjs",
+    "build": "bash scripts/asr-build.sh && next build && node scripts/check-telegram.mjs",
     "start": "next start",
     "set-webhook": "node scripts/set-webhook.js"
   },
