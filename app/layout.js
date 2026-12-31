@@ -4,7 +4,7 @@ import BottomNav from "@/components/BottomNav";
 import TelegramInit from "@/components/TelegramInit";
 import AmbientBackground from "@/components/AmbientBackground";
 
-export const metadata = { title: "Business Goals" };
+export const metadata = { title: "Дневник" };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }) {

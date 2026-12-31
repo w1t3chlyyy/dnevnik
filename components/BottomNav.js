@@ -6,7 +6,7 @@ import { u, fs, at, PAGE_PAD } from "@/lib/fx";
 
 // cx — центр иконки/подписи относительно левого края панели (координаты Figma).
 const items = [
-  { href: "/miniapp/dashboard", label: "Дашборд", Icon: NavDashboard, cx: 87 },
+  { href: "/miniapp/dashboard", label: "Главная", Icon: NavDashboard, cx: 87 },
   { href: "/miniapp/contacts", label: "Контакты", Icon: NavContacts, cx: 261.5 },
   { href: "/miniapp/links", label: "Связки", Icon: NavLinks, cx: 428.5 },
   { href: "/miniapp/telegram", label: "Telegram", Icon: NavTelegram, cx: 594.5 }

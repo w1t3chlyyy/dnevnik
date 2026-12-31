@@ -1,0 +1,229 @@
+body:has(.studio) > div.fixed {
+  display: none;
+}
+.studio {
+  container-type: inline-size;
+  letter-spacing: -0.035em;
+}
+.studio header,
+.journal a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.studio small {
+  display: block;
+  color: #aaaeb8;
+  font-size: 14px;
+  min-height: 21px;
+}
+.studio small:first-letter {
+  text-transform: uppercase;
+}
+.studio h1,
+.studio h2,
+.studio strong {
+  font-family: Unbounded, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.13;
+}
+.studio h1 {
+  font-size: 10cqw;
+}
+.studio span {
+  color: #457cff;
+}
+.studio header a,
+.dismiss,
+.tiles i {
+  background: #202125;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+}
+.hero,
+.tiles button {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 7cqw;
+  transition: transform 0.22s;
+}
+.hero {
+  background: linear-gradient(120deg, #184cfa, #488dff);
+  padding: 6cqw;
+  margin-top: 5cqw;
+  height: 51cqw;
+}
+.hero strong {
+  font-size: 7cqw;
+}
+.studio p {
+  font-size: clamp(12px, 3.6cqw, 16px);
+  margin-top: 5px;
+  opacity: 0.85;
+  letter-spacing: -0.025em;
+  white-space: pre-line;
+}
+.hero b {
+  position: absolute;
+  bottom: 5cqw;
+  background: white;
+  color: #111;
+  padding: 2.3cqw 5cqw;
+  border-radius: 40px;
+  font-size: 14px;
+}
+.studio img {
+  position: absolute;
+  z-index: -1;
+  filter: drop-shadow(0 10px 9px #04103644);
+  pointer-events: none;
+}
+.hero img {
+  width: 58%;
+  right: -6%;
+  top: -6%;
+}
+.studio h2 {
+  font-size: 6.5cqw;
+  margin: 7cqw 0 4cqw;
+}
+.tiles,
+.journal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqw;
+}
+.tiles button {
+  height: 51cqw;
+  background: #191a1e;
+  color: white;
+  padding: 4.5cqw;
+  display: flex;
+  flex-direction: column;
+}
+.tiles button:first-child,
+.tiles button:last-child {
+  background: #f5f7ff;
+  color: #080910;
+}
+.tiles button:nth-child(3) {
+  background: #215cff;
+}
+.tiles strong {
+  font-size: 4.65cqw;
+}
+.tiles i {
+  font-style: normal;
+  position: absolute;
+  right: 3cqw;
+  top: 3cqw;
+  width: 8cqw;
+  height: 8cqw;
+  background: #81859830;
+  font-size: 5cqw;
+}
+.tiles img {
+  width: 86%;
+  right: -2%;
+  bottom: -5cqw;
+}
+.tiles button:nth-child(even) img {
+  width: 81%;
+  bottom: -4cqw;
+  animation-delay: -2s;
+}
+.journal a,
+.result {
+  background: #191a1e;
+  border-radius: 18px;
+  padding: 16px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.studio dialog {
+  background: #141519;
+  color: white;
+  border-radius: 28px;
+  width: min(94vw, 418px);
+  margin: auto;
+  max-height: 84dvh;
+}
+.studio dialog > div {
+  padding: 24px;
+}
+.studio dialog h2 {
+  margin: 6px 0 24px;
+}
+.dismiss {
+  float: right;
+  font-size: 25px;
+}
+.studio form {
+  display: grid;
+  gap: 12px;
+  clear: both;
+}
+.studio input,
+.studio textarea,
+.action,
+.result {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border-radius: 16px;
+  background: #282a30;
+  color: white;
+  padding: 15px;
+}
+.studio textarea {
+  height: 170px;
+  font: 13px monospace;
+  margin-top: 15px;
+}
+.studio dialog a:not(.result) {
+  color: #88adff;
+  text-decoration: underline;
+}
+.action {
+  background: #295fff;
+  font-weight: 600;
+}
+.result,
+.studio dialog p {
+  margin: 12px 0;
+}
+.studio button:active,
+.hero:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio img {
+    animation: floatObject 6s ease-in-out infinite;
+  }
+  .studio dialog[open],
+  .studio {
+    animation: appear 0.32s ease-out;
+  }
+  .studio dialog::backdrop {
+    background: #000a;
+    backdrop-filter: blur(7px);
+  }
+  @keyframes floatObject {
+    50% {
+      transform: translateY(-4%) rotate(6deg);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
