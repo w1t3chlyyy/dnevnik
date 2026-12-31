@@ -3,105 +3,63 @@ import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
-import { IconCloud, IconCheck } from "@/components/icons";
-
+import Link from "next/link";
 export default function SettingsPage() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
-
-  const load = () => apiGet("/api/user").then((d) => setUser(d)).finally(() => setLoading(false));
-
+  const [user, setUser] = useState(null),
+    [notice, setNotice] = useState("");
   useEffect(() => {
-    load();
+    apiGet("/api/user")
+      .then(setUser)
+      .catch(() => {});
   }, []);
-
-  async function handleConnect() {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const d = await apiGet("/api/drive/connect-url");
-      if (d.error) {
-        setNotice({ type: "error", text: d.error });
-        return;
-      }
-      const webApp = window.Telegram?.WebApp;
-      if (webApp?.openLink) {
-        webApp.openLink(d.url);
-      } else {
-        window.open(d.url, "_blank");
-      }
-      setNotice({
-        type: "info",
-        text: "Открой ссылку в браузере и разреши доступ. После этого вернись сюда и обнови страницу."
-      });
-    } catch {
-      setNotice({ type: "error", text: "Не удалось получить ссылку для подключения." });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDisconnect() {
-    setBusy(true);
-    try {
-      await apiPost("/api/drive/disconnect");
-      await load();
-      setNotice({ type: "info", text: "Google Drive отключён." });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="space-y-5">
-      <Section title="Настройки" hint={user?.first_name || "Профиль и аккаунты"} image="" back="dashboard" links={[["telegram","Telegram"],["services","Сервисы"]]} />
-
-      <GlassPanel strong className="p-5" delay={80}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl flex items-center justify-center border border-white/20 shrink-0">
-            <IconCloud size={18} className="text-white/70" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="font-medium">Google Drive</div>
-            <div className="text-xs text-white/40 mt-0.5">
-              {loading ? "Проверяю статус…" : user?.driveConnected ? "Подключён" : "Не подключён"}
-            </div>
-          </div>
-          {!loading && user?.driveConnected && (
-            <span className="w-6 h-6 flex items-center justify-center border border-white/25 rounded-full shrink-0">
-              <IconCheck size={13} className="text-white/80" />
-            </span>
-          )}
-        </div>
-
-        <p className="text-xs text-white/40 leading-relaxed mt-4">
-          Файлы, фото и видео, которые ты присылаешь боту, сохраняются в отдельную папку на твоём
-          Google Drive — доступ есть только у тебя.
+      <Section
+        title="Настройки"
+        hint={user?.first_name || "Профиль и аккаунты"}
+        links={[
+          ["telegram", "Telegram"],
+          ["services", "Сервисы"],
+        ]}
+      />
+      <GlassPanel strong className="p-5 space-y-3">
+        <h2 className="font-display">Google</h2>
+        <p className="text-sm">
+          {user?.driveConnected
+            ? "Аккаунт подключён. Проверь разрешения для отдельных приложений в каталоге."
+            : "Выбери приложения, которыми хочешь пользоваться в дневнике."}
         </p>
-
-        <button
-          onClick={user?.driveConnected ? handleDisconnect : handleConnect}
-          disabled={busy || loading}
-          className="mt-4 w-full py-3 text-sm rounded-2xl border border-white/25 hover:bg-white/5 active:scale-[0.99] transition disabled:opacity-40"
+        <Link
+          className="block text-center bg-white text-black p-3 rounded-2xl"
+          href="/miniapp/services#google"
         >
-          {user?.driveConnected ? "Отключить Google Drive" : "Подключить Google Drive"}
-        </button>
-
-        {notice && (
-          <p className={`text-xs mt-3 ${notice.type === "error" ? "text-white" : "text-white/45"}`}>
-            {notice.text}
-          </p>
-        )}
+          Управлять приложениями
+        </Link>
       </GlassPanel>
-
-      <GlassPanel className="p-5" delay={160}>
-        <div className="font-medium mb-1">AI-ассистент</div>
-        <p className="text-xs text-white/40 leading-relaxed">
-          Напиши или запиши голосовое до пяти минут. Попробуй «Какие цели остались на сегодня?» В распознавании участвует Qwen. При сбое запись может обрабатываться через OpenRouter.
+      <GlassPanel className="p-5 text-sm space-y-2">
+        <h2 className="font-display">Голосовые</h2>
+        <p>
+          Запиши сообщение до пяти минут. Речь распознаёт Qwen. При сбое запись
+          может обрабатываться через OpenRouter.
         </p>
       </GlassPanel>
+      <details className="glass p-5 text-sm">
+        <summary>Уведомления через Apps Script</summary>
+        <p className="py-3">
+          Если ранее настраивали уведомления Gmail вручную, их можно отключить
+          здесь.
+        </p>
+        <button
+          className="chip p-3"
+          onClick={async () => {
+            const a = await apiPost("/api/mail", { disable: true });
+            setNotice(a.message || "Откройте дневник заново из Telegram.");
+          }}
+        >
+          Отключить уведомления
+        </button>
+        <p>{notice}</p>
+      </details>
     </div>
   );
 }

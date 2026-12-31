@@ -2,23 +2,26 @@
 import Section from "@/components/Section";
 import Link from "next/link";
 import { useState, useRef } from "react";
-import { markets, flight } from "@/lib/services.mjs";
+import Catalog from "@/components/Catalog";
+import { ShoppingBag, Tickets, CloudSun, CalendarHeart } from "lucide-react";
+import { markets } from "@/lib/services.mjs";
 import { apiPost } from "@/lib/apiClient";
 import "./studio.css";
 
 const cards = [
-  ["Покупки", "Три площадки", "bag"],
-  ["Билеты", "Авиарейсы", "flight"],
-  ["Погода", "На три дня", "rain"],
-  ["Почта", "Gmail", "letter"],
+  ["Покупки", "Три площадки", ShoppingBag],
+  ["Билеты", "Весь транспорт", Tickets],
+  ["Погода", "На три дня", CloudSun],
+  ["Афиша", "События", CalendarHeart],
 ];
 const pages = [
   ["Telegram", "telegram"],
   ["Контакты", "contacts"],
-  ["Google Drive", "settings"],
+  ["Настройки", "settings"],
   ["Связи целей", "links"],
 ];
 export default function Studio() {
+  const [kind, setKind] = useState("all");
   const dialog = useRef(null);
   const [mode, setMode] = useState(0);
   const [links, setLinks] = useState([]),
@@ -43,26 +46,23 @@ export default function Studio() {
     setBusy(true);
     try {
       if (mode === 0 && q) setLinks(markets(q));
-      else if (mode === 1)
-        setLinks(flight(f.get("from"), f.get("to"), f.get("day")));
-      else if (mode === 2 && q) {
-        const res = await fetch("/api/weather?city=" + encodeURIComponent(q));
-        const data = await res.json();
-        if (id === seq.current) setNote(data.text);
-      } else if (mode === 3) {
+      else if (mode === 1 || mode === 3) {
         if (!window.Telegram?.WebApp?.initData) {
           setNote("Откройте дневник в Telegram.");
           return;
         }
-        const result = await apiPost("/api/mail", {
-          disable: e.nativeEvent.submitter.value === "off",
-        });
-        if (id === seq.current)
-          setNote(
-            result.script ||
-              result.message ||
-              "Откройте приложение заново в Telegram.",
-          );
+        const data = await apiPost(
+          "/api/tickets",
+          Object.fromEntries(f.entries()),
+        );
+        if (id === seq.current) {
+          setLinks(data.links || []);
+          setNote(data.message || "Откройте приложение заново в Telegram.");
+        }
+      } else if (mode === 2 && q) {
+        const res = await fetch("/api/weather?city=" + encodeURIComponent(q));
+        const data = await res.json();
+        if (id === seq.current) setNote(data.text);
       } else setNote("Введите запрос.");
     } catch (error) {
       if (id === seq.current)
@@ -75,16 +75,18 @@ export default function Studio() {
   }
   return (
     <section className="studio">
-      <Section title="Сервисы" hint="Поиск и подключения" />
+      <Section title="Каталог" hint="Сервисы и приложения" />
+      <Catalog />
+      <h2>Помощники</h2>
       <div className="tiles">
-        {cards.map(([title, desc, img], i) => (
-          <button key={img} onClick={() => open(i)}>
+        {cards.map(([title, desc, Icon], i) => (
+          <button key={title} onClick={() => open(i)}>
             <strong>{title}</strong>
             <p>{desc}</p>
             <i aria-hidden>
               <Arrow />
             </i>
-            <img src={"/studio/" + img + ".webp"} alt="" />
+            <Icon className="art" strokeWidth={1.45} />
           </button>
         ))}
       </div>
@@ -124,42 +126,56 @@ export default function Studio() {
               setNote("");
             }}
           >
-            {mode === 1 ? (
+            {mode === 1 || mode === 3 ? (
               <>
-                <p>В одну сторону · 1 пассажир</p>
+                {mode === 1 ? (
+                  <>
+                    <select
+                      name="kind"
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value)}
+                      aria-label="Транспорт"
+                    >
+                      {Object.entries({
+                        all: "Все виды транспорта",
+                        train: "Поезд",
+                        bus: "Автобус",
+                        plane: "Самолёт",
+                        water: "Паром",
+                        ride: "Попутки",
+                      }).map(([v, n]) => (
+                        <option key={v} value={v}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      name="from"
+                      required
+                      placeholder="Откуда"
+                      maxLength={95}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <input type="hidden" name="kind" value="event" />
+                    <input
+                      name="topic"
+                      placeholder="Концерт, театр, спорт…"
+                      maxLength={95}
+                    />
+                  </>
+                )}
                 <input
-                  name="from"
+                  name="to"
                   required
-                  placeholder="Откуда · Москва или MOW"
+                  maxLength={95}
+                  placeholder={mode === 1 ? "Куда" : "Город"}
                 />
-                <input name="to" required placeholder="Куда · Сочи или AER" />
                 <label>
-                  Дата вылета
-                  <input type="date" name="day" required />
+                  Дата
+                  <input required type="date" name="date" />
                 </label>
-              </>
-            ) : mode === 3 ? (
-              <>
-                <p>
-                  Уведомления о новых непрочитанных письмах. В чат поступает
-                  только количество.
-                </p>
-                <p>
-                  Создайте проект в{" "}
-                  <a
-                    href="https://script.google.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Google Apps Script
-                  </a>
-                  , добавьте сервис Gmail API. Вставьте полученный скрипт и
-                  запустите install. Храните скрипт в тайне. Новый скрипт
-                  отключит предыдущий.
-                </p>
-                <button value="off" disabled={busy}>
-                  Отключить уведомления
-                </button>
               </>
             ) : (
               <input
@@ -174,24 +190,13 @@ export default function Studio() {
                 ? "Загрузка…"
                 : [
                     "Найти товар",
-                    "Подобрать рейс",
+                    "Найти билеты",
                     "Показать прогноз",
-                    "Создать скрипт",
+                    "Найти события",
                   ][mode]}
             </button>
           </form>
-          <div aria-live="polite">
-            {note &&
-              (mode === 3 && note.startsWith("const ") ? (
-                <textarea
-                  readOnly
-                  onFocus={(e) => e.target.select()}
-                  value={note}
-                />
-              ) : (
-                <p>{note}</p>
-              ))}
-          </div>
+          <div aria-live="polite">{note && <p>{note}</p>}</div>
           {links.map(([name, url]) => (
             <a
               className="result"

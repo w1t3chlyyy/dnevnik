@@ -47,11 +47,11 @@ export async function GET(req) {
 
     return page({
       ok: true,
-      title: "Google Drive подключён",
-      message: "Готово. Вернись в Telegram — теперь файлы, которые ты присылаешь боту, будут сохраняться на Drive."
+      title: "Google подключён",
+      message: "Вернись в Telegram и открой «Сервисы». Там видны доступные приложения и выданные разрешения."
     });
   } catch (e) {
-    console.error("oauth-callback failed:", e.message);
+    console.error("Google OAuth failed",e.code);
     return page({
       ok: false,
       title: "Не удалось завершить подключение",

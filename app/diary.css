@@ -368,3 +368,6 @@ main .space-y-5 > * + * {
 .meal small{letter-spacing:-.025em}
 .home .report{padding:16px 20px}
 @media(prefers-reduced-motion:reduce){.week i,.meter i{transition:none}}
+.focus img,.meal img,.headline img{filter:none}
+.home .meal img{width:30%;top:3%;right:4%}
+.home .focus img{width:44%;right:3%;top:2%}

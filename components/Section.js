@@ -22,7 +22,7 @@ export default function Section({
           <h1>{title}</h1>
           <p>{hint}</p>
         </div>
-        {image && <img src={"/studio/" + image + ".webp"} alt="" />}
+        {image && <img src={"/studio/" + image + ".svg"} alt="" />}
       </div>
       {links.length > 0 && (
         <div className="shortcuts">
