@@ -10,7 +10,7 @@ test("Google requests only selected scopes, sharing one drive.file grant", () =>
     "https://www.googleapis.com/auth/drive.file",
   ]);
   assert.deepEqual(scopesFor(["gmail"]), [
-    "https://www.googleapis.com/auth/gmail.labels",
+    "https://www.googleapis.com/auth/gmail.readonly",
   ]);
 });
 test("Google authorization state expires", (t) => {

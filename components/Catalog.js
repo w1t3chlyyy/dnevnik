@@ -234,7 +234,7 @@ export default function Catalog() {
                           onClick={() => open("gmail")}
                         >
                           {granted.includes("gmail")
-                            ? "Входящие"
+                            ? "Чтение подключено · Входящие"
                             : "Подключить Gmail"}
                         </button>
                       )}
