@@ -1,3 +1,4 @@
+import { googleRedirect } from "@/lib/oauthRedirect.mjs";
 import { scopesFor } from "@/lib/googleApps.mjs";
 import { verifyInitData } from "@/lib/verifyTelegram";
 import { getGoogleAuthUrl } from "@/lib/googleDrive";
@@ -10,7 +11,7 @@ export async function GET(req) {
   if (
     !process.env.GOOGLE_CLIENT_SECRET ||
     !process.env.GOOGLE_CLIENT_ID ||
-    !process.env.GOOGLE_REDIRECT_URI
+    !googleRedirect()
   ) {
     return Response.json(
       {

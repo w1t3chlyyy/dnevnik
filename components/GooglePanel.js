@@ -42,9 +42,14 @@ export default function GooglePanel({ children }) {
     setBusy(false);
     const allowed = account.granted?.includes(k);
     select(allowed ? k : "");
-    if (k && !allowed)
-      setPick((prev) => [...new Set([...prev, apps[k][3] ? "drive" : k])]);
     modal.current.showModal();
+    if (k && !allowed) {
+      const selected = [...new Set([...(account.granted || []), k].map(
+        (id) => apps[id][3] ? "drive" : id,
+      ))];
+      setPick(selected);
+      return run(() => apiGet("/api/drive/connect-url?apps=" + selected.join(",")));
+    }
     if (allowed) run(() => apiGet("/api/google?app=" + k));
   }
   async function run(fn) {

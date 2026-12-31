@@ -191,12 +191,16 @@ export default function Catalog() {
                               reset(k);
                               if (accounts.connected.includes(k))
                                 load(k, "list");
+                              else if (accounts.enabled.includes(k))
+                                load(k, "connect");
                             }}
                           >
                             <Badge k={k} />
                             <span>
                               {label}
-                              <small>{subtitle}</small>
+                              <small>{!active && ((apps[k] && k !== "gmail") || accounts.enabled.includes(k))
+                                ? "Подключить · " + subtitle
+                                : subtitle}</small>
                             </span>
                             {active ? (
                               <CheckCircle2 color="#548dff" size={19} />

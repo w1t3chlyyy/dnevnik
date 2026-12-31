@@ -30,7 +30,7 @@ git init && git add . && git commit -m "init"
 
 1. В Google Cloud выберите проект действующего OAuth-клиента. Включите Google Drive API, Gmail API, Calendar API, Tasks API, People API и YouTube Data API v3. Документы, таблицы, формы и презентации создаются через Drive API.
 2. В Google Auth Platform откройте Data Access и укажите разрешения из `lib/googleApps.mjs`. Для закрытого теста добавьте пользователей в Audience → Test users. Публичный запуск с чувствительными разрешениями может потребовать проверки Google.
-3. В настройках веб-клиента добавьте точный URI возврата `https://<домен>/api/drive/oauth-callback`. В Vercel настройте GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET и GOOGLE_REDIRECT_URI.
+3. В настройках веб-клиента добавьте точный URI возврата `https://<домен>/api/drive/oauth-callback`. В Vercel настройте GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET и MINIAPP_URL. Адрес возврата берётся из домена MINIAPP_URL. GOOGLE_REDIRECT_URI используется только при отсутствии MINIAPP_URL.
 4. Откройте «Сервисы», выберите приложения и войдите в Google. Проверьте состояние через «Обновить подключения». При повторном выборе аккаунта его подключение заменяет предыдущее. При отключении отзывается общий доступ Google.
 5. Для проверки создайте пустой документ, сравните счётчик Gmail со входящими и проверьте события основного календаря. Содержимое писем не запрашивается.
 
