@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiGet } from "@/lib/apiClient";
@@ -12,7 +13,7 @@ export default function DailyPage() {
   useEffect(() => {
     Promise.all([apiGet("/api/goals"), apiGet("/api/goals/daily")])
       .then(([g, d]) => {
-        setGoals((g.goals || []).filter((x) => x.is_daily && x.status === "active"));
+        setGoals((g.goals || []).filter((x) => x.is_daily && x.goal_date===new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"}) && x.status === "active"));
         setDays((d.days || []).slice(-7).reverse());
       })
       .finally(() => setLoading(false));
@@ -20,16 +21,14 @@ export default function DailyPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <h1 className="font-display text-[26px] leading-tight">Ежедневные</h1>
-      </header>
+      <Section title="Сегодня" hint={loading?"Цели дня":"Осталось выполнить · "+goals.length} image="target" back="goals" links={[["links","Связать цели"],["charts#daily","История"]]} />
 
       {loading ? (
         <GlassPanel className="h-32 p-4"><div className="h-full w-full animate-pulse" /></GlassPanel>
       ) : goals.length === 0 ? (
         <GlassPanel className="p-5 text-center" delay={60}>
           <p className="text-sm text-white/60">
-            На сегодня целей нет. Поставь цель командой <span className="font-mono text-white">/dailygoal</span> в боте.
+            На сегодня целей нет. Напиши боту «Сегодня хочу пройти 8 000 шагов».
           </p>
         </GlassPanel>
       ) : (
@@ -65,7 +64,7 @@ export default function DailyPage() {
         </GlassPanel>
       )}
 
-      <Link href="/miniapp/charts" className="chip glass-tap block text-center py-3 text-xs">Динамика по дням</Link>
+      <Link href="/miniapp/charts#daily" className="chip glass-tap block text-center py-3 text-xs">Динамика по дням</Link>
     </div>
   );
 }

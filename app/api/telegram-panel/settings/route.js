@@ -3,6 +3,12 @@ import { panelUser, unauthorized } from "@/lib/panelAuth";
 import { getSettings } from "@/lib/business";
 import { providerStatus } from "@/lib/llm";
 
+async function telegram(method) {
+  try {
+    const res=await fetch("https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN+"/"+method,{signal:AbortSignal.timeout(3000),cache:"no-store"});
+    return (await res.json()).result;
+  }catch{return null}
+}
 export async function GET(req) {
   const user = await panelUser(req);
   if (!user) return unauthorized();
@@ -14,7 +20,11 @@ export async function GET(req) {
     .order("updated_at", { ascending: false })
     .limit(1);
 
+  const [me,webhook]=await Promise.all([telegram("getMe"),telegram("getWebhookInfo")]);
+  const allowed=webhook?.allowed_updates;
   return Response.json({
+    bot:me?{username:me.username,enabled:Boolean(me.can_connect_to_business),
+      receives:webhook?Boolean(webhook.url)&&(!allowed?.length||["business_connection","business_message"].every(name=>allowed.includes(name))):null}:null,
     connection: conns?.[0] || null,
     settings: await getSettings(user.id),
     providers: await providerStatus().catch(() => [])

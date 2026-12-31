@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useMemo, useState } from "react";
 import { apiGet } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -45,8 +46,9 @@ export default function ChartsPage() {
   const [dailyLoading, setDailyLoading] = useState(true);
 
   useEffect(() => {
+    if(window.location.hash==="#daily")setMode("daily");
     apiGet("/api/goals").then((d) => {
-      setGoals(d.goals || []);
+      setGoals((d.goals || []).filter(g=>!g.is_daily));
       setLoading(false);
     });
     apiGet("/api/goals/daily").then((d) => {
@@ -127,10 +129,7 @@ export default function ChartsPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Аналитика</p>
-        <h1 className="font-display text-[26px] leading-tight">Динамика</h1>
-      </header>
+      <Section title="Динамика" hint={mode==="daily"?"Выполнение по дням":"Прогресс по целям"} image="bars" back="dashboard" links={[["summary","Итоги периода"],["goals","Мои цели"]]} />
 
       <div className="flex gap-2 rise-in" style={{ animationDelay: "40ms" }}>
         <button

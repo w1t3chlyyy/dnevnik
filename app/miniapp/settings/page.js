@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -55,12 +56,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Настройки</p>
-        <h1 className="font-display text-[28px] leading-none">
-          {loading ? "…" : user?.first_name ? `Привет, ${user.first_name}` : "Настройки"}
-        </h1>
-      </header>
+      <Section title="Настройки" hint={user?.first_name || "Профиль и аккаунты"} image="" back="dashboard" links={[["telegram","Telegram"],["services","Сервисы"]]} />
 
       <GlassPanel strong className="p-5" delay={80}>
         <div className="flex items-center gap-3">
@@ -103,8 +99,7 @@ export default function SettingsPage() {
       <GlassPanel className="p-5" delay={160}>
         <div className="font-medium mb-1">AI-ассистент</div>
         <p className="text-xs text-white/40 leading-relaxed">
-          Команда <span className="font-mono text-white/70">/ai</span> в чате с ботом — можно спросить
-          про цели или попросить создать/обновить их голосом обычного разговора.
+          Напиши или запиши голосовое до пяти минут. Попробуй «Какие цели остались на сегодня?» В распознавании участвует Qwen. При сбое запись может обрабатываться через OpenRouter.
         </p>
       </GlassPanel>
     </div>

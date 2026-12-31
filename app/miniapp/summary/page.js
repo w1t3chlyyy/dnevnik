@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -52,10 +53,7 @@ export default function SummaryPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Обзор</p>
-        <h1 className="font-display text-[26px] leading-tight">Итоги</h1>
-      </header>
+      <Section title="Итоги" hint={period==="year"?"Сравнение по годам":"Сравнение по месяцам"} image="bars" back="charts" links={[]} />
 
       <div className="flex gap-2 rise-in" style={{ animationDelay: "40ms" }}>
         <button
@@ -72,7 +70,7 @@ export default function SummaryPage() {
         </button>
       </div>
 
-      {loading || !data ? (
+      {!loading && !data?.current ? <GlassPanel className="p-5">Открой дневник в Telegram, чтобы загрузить итоги.</GlassPanel> : loading ? (
         <GlassPanel className="h-40 p-4">
           <div className="h-full w-full animate-pulse" />
         </GlassPanel>

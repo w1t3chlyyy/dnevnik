@@ -1,10 +1,12 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
 import { IconArrowRight, IconUsers } from "@/components/icons";
 
 export default function ContactsPage() {
+  const [query,setQuery]=useState("");
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -15,21 +17,20 @@ export default function ContactsPage() {
     });
   }, []);
 
+  const matches=contacts.filter(c=>(c.telegram_username+" "+(c.label||"")).toLowerCase().includes(query.trim().replace(/^@/,"").toLowerCase()));
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Контакты</p>
-        <h1 className="font-display text-[28px] leading-none">Записная книжка</h1>
-      </header>
+      <Section title="Контакты" hint={loading?"Записная книжка":"Всего · "+contacts.length} image="" back="services" links={[]} />
 
-      <div className="space-y-2.5">
+      <input className="searchbox" type="search" placeholder="Имя или @username" value={query} onChange={e=>setQuery(e.target.value)}/>
+      <div className="space-y-2.5 book">
         {loading &&
           [0, 1, 2].map((i) => (
             <div key={i} className="glass h-[62px] animate-pulse" style={{ animationDelay: `${i * 100}ms` }} />
           ))}
 
         {!loading &&
-          contacts.map((c, i) => (
+          matches.map((c, i) => (
             <GlassPanel
               key={c.id}
               as="a"
@@ -50,6 +51,7 @@ export default function ContactsPage() {
             </GlassPanel>
           ))}
 
+        {!loading && !!contacts.length && !matches.length && <p>Контакт не найден</p>}
         {!loading && contacts.length === 0 && (
           <GlassPanel className="p-6 flex flex-col items-center text-center gap-2">
             <IconUsers size={22} className="text-white/30" />

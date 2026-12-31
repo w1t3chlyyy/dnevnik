@@ -1,0 +1,370 @@
+:root {
+  --bg: #08090c;
+  --card: #181a20;
+  --blue: #205aff;
+  --radius-glass: 24px;
+  --radius-glass-sm: 17px;
+  --line: #ffffff18;
+}
+body {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  letter-spacing: -0.025em;
+}
+main {
+  container-type: inline-size;
+}
+.dock {
+  position: fixed;
+  z-index: 55;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(432px, 96vw);
+  display: flex;
+  background: #191b20f5;
+  backdrop-filter: blur(18px);
+  border: 1px solid #ffffff20;
+  box-shadow: 0 9px 30px #0007;
+  padding: 5px;
+  border-radius: 27px;
+}
+.dock a {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: #a8abb5;
+  font-size: clamp(9px, 2.7vw, 11px);
+  font-weight: 600;
+  padding: 9px 0;
+  border-radius: 21px;
+  transition: 0.27s;
+}
+.dock [aria-current] {
+  color: white;
+  background: var(--blue);
+}
+.rail,
+.home h2,
+.report,
+.headline,
+.shortcuts,
+.today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rail a {
+  background: #1e2026;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
+.home header p,
+.headline p,
+.trend > p,
+.notice {
+  color: #afb3bf;
+  font-size: 14px;
+}
+.home header p:first-letter {
+  text-transform: uppercase;
+}
+.home header span {
+  color: #477aff;
+}
+.home h1,
+.headline h1,
+.home h2,
+.home strong {
+  font-family: Unbounded, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+}
+.home h1,
+.headline h1 {
+  font-size: 9cqw;
+  overflow-wrap: anywhere;
+}
+.home h2 {
+  font-size: 5.6cqw;
+  justify-content: start;
+  gap: 8px;
+}
+.home h2 svg {
+  width: 5cqw;
+}
+.home {
+  display: grid;
+  gap: 13px;
+}
+.home header {
+  margin-bottom: 4px;
+}
+.home section,
+.meal,
+.trend,
+.report {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 7cqw;
+  padding: 5.5cqw;
+  background: var(--card);
+}
+.home .focus {
+  background: linear-gradient(120deg, #235bff, #1447ed);
+  padding: 0;
+}
+.focus a:first-child {
+  display: block;
+  padding: 5.5cqw;
+}
+.home img,
+.headline img {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 10px #08133930);
+}
+.focus img {
+  width: 54%;
+  top: -3%;
+  right: -1%;
+  transform: rotate(-16deg);
+}
+.home strong {
+  display: block;
+  font-size: 12cqw;
+  margin-top: 4cqw;
+}
+.focus p {
+  font-size: 3.7cqw;
+  color: #e1edff;
+}
+.meter {
+  height: 6px;
+  background: #ffffff45;
+  margin-top: 4cqw;
+  width: 49%;
+  border-radius: 9px;
+}
+.meter i,
+.week i {
+  display: block;
+  background: white;
+  border-radius: 10px;
+  transition:
+    width 0.65s,
+    height 0.65s;
+}
+.today {
+  justify-content: start;
+  gap: 9px;
+  background: #0002;
+  padding: 14px 5.5cqw;
+  font-size: 14px;
+}
+.today b {
+  margin-left: auto;
+}
+.home .meal {
+  background: #f3f6ff;
+  color: #0b0d14;
+}
+.meal img {
+  width: 37%;
+  right: 1%;
+  top: -4%;
+  transform: rotate(10deg);
+}
+.meal strong {
+  font-size: 8cqw;
+}
+.meal small {
+  font: 600 3.6cqw Montserrat;
+  color: #565e73;
+}
+.meal > div {
+  display: flex;
+  margin-top: 4cqw;
+  gap: 2cqw;
+}
+.meal p {
+  flex: 1;
+  font-size: 3.2cqw;
+  background: #e3e9f9;
+  border-radius: 15px;
+  padding: 2.5cqw;
+  color: #495267;
+}
+.meal b {
+  display: block;
+  font-size: 4.2cqw;
+  color: #090d16;
+}
+.trend > p {
+  margin-top: 5px;
+}
+.week {
+  display: flex;
+  gap: 2.3cqw;
+  margin-top: 12px;
+}
+.week > div {
+  flex: 1;
+  text-align: center;
+  font-size: 3cqw;
+  color: #adb1be;
+}
+.week > div > div {
+  height: 14cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  background: #282c36;
+  border-radius: 9px;
+  margin: 5px 0;
+  overflow: hidden;
+}
+.week i {
+  background: #457cff;
+}
+.week > div:last-child {
+  color: white;
+}
+.week > div:last-child i {
+  background: white;
+}
+.home .report {
+  display: flex;
+  font-weight: 600;
+}
+.headline {
+  position: relative;
+  min-height: 90px;
+  margin-top: 12px;
+}
+.headline:has(img) > div {
+  width: 70%;
+}
+.headline img {
+  width: 32%;
+  right: -1%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-8deg);
+}
+.headline p {
+  margin-top: 7px;
+  line-height: 1.4;
+}
+.shortcuts {
+  gap: 8px;
+  margin-top: 15px;
+}
+.shortcuts a,
+.blue-action {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 17px;
+  padding: 14px;
+  font-weight: 600;
+  font-size: 13px;
+  flex: 1;
+  background: #22252d;
+}
+.shortcuts a:first-child,
+.blue-action {
+  background: var(--blue);
+  color: white;
+}
+.glass,
+.glass-strong {
+  box-shadow: inset 0 0 0 1px #ffffff08;
+}
+.glass-strong {
+  background: linear-gradient(120deg, #215dff, #164ae2);
+}
+main .nav-item,
+main .chip {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+main [class*="text-white/3"],
+main [class*="text-white/4"] {
+  color: #abb1c1;
+}
+main .glass-strong [class*="text-white/"] {
+  color: #ecf4ff;
+}
+main input:not([type="range"]),
+main textarea,
+main select {
+  font-size: 16px;
+}
+main input:focus,
+main textarea:focus {
+  outline: 2px solid #598aff;
+}
+.searchbox {
+  width: 100%;
+  background: #1d2027;
+  border-radius: 17px;
+  padding: 14px;
+}
+.book a.glass {
+  background: #191c24;
+  border-radius: 17px;
+}
+.book a.glass > div:first-child {
+  background: #254fee;
+  border-radius: 50%;
+  border: none;
+}
+main .space-y-5 > * + * {
+  margin-top: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home > *,
+  .section-head {
+    animation: enter 0.42s ease-out backwards;
+  }
+  .meal {
+    animation-delay: 0.08s;
+  }
+  .trend {
+    animation-delay: 0.14s;
+  }
+  .home img {
+    animation: breathe 6s ease-in-out infinite;
+  }
+  main a,
+  main button {
+    transition: transform 0.18s;
+  }
+  main a:active,
+  main button:active {
+    transform: scale(0.974);
+  }
+  @keyframes breathe {
+    50% {
+      translate: 0 -4px;
+      rotate: 5deg;
+    }
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 9px;
+    }
+  }
+}
+.meter i{height:100%}
+.meal small{letter-spacing:-.025em}
+.home .report{padding:16px 20px}
+@media(prefers-reduced-motion:reduce){.week i,.meter i{transition:none}}

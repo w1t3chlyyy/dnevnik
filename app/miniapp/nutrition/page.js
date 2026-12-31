@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -74,10 +75,7 @@ export default function NutritionPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Трекер</p>
-        <h1 className="font-display text-[26px] leading-tight">Питание</h1>
-      </header>
+      <Section title="Питание" hint={profile?"Приёмов пищи · "+meals.length:"Калории и БЖУ"} image="apple" back="dashboard" links={[]} />
 
       {loading ? (
         <GlassPanel className="h-40 p-4">
@@ -88,8 +86,7 @@ export default function NutritionPage() {
           <p className="text-sm text-white/60 leading-relaxed">
             Профиль питания ещё не настроен.
             <br />
-            Открой бота и напиши <span className="font-mono text-white/80">/nutrition</span> →
-            «Настроить профиль», чтобы посчитать норму калорий и БЖУ.
+            Скажи боту «Рассчитай мою норму калорий». Он уточнит вес, рост, возраст и активность.
           </p>
         </GlassPanel>
       ) : (
@@ -201,7 +198,7 @@ export default function NutritionPage() {
             ) : (
               <p className="text-sm text-white/35 text-center py-2">
                 Сегодня ещё ничего не занесено — ответь на сообщение бота о завтраке/обеде/ужине
-                или напиши <span className="font-mono">/nutrition</span>.
+                или скажи «На завтрак съел омлет из двух яиц».
               </p>
             )}
           </GlassPanel>

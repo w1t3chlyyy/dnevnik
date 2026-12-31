@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, apiDelete } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -80,15 +81,11 @@ export default function LinksPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Автоматизация</p>
-        <h1 className="font-display text-[26px] leading-tight">Конструктор целей</h1>
-      </header>
+      <Section title="Связи целей" hint={selectedTitle?"Выбрано · "+selectedTitle:"Автоматический прогресс"} image="" back="goals" links={[]} />
 
       <GlassPanel className="p-4" delay={40}>
         <p className="text-xs text-white/45 leading-relaxed">
-          Нажми на цель дня внизу, затем на обычную цель выше — они свяжутся, и прогресс дневной цели
-          будет автоматически прибавляться к общей при каждом выполнении.
+          Выбери ежедневную цель и укажи, какую большую цель она продвигает. Каждое выполнение будет учтено автоматически.
         </p>
       </GlassPanel>
 

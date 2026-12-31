@@ -5,7 +5,7 @@ body:has(.studio) > div.fixed {
   container-type: inline-size;
   letter-spacing: -0.035em;
 }
-.studio header,
+.studio header .rail,
 .journal a {
   display: flex;
   align-items: center;
@@ -44,7 +44,6 @@ body:has(.studio) > div.fixed {
   display: grid;
   place-items: center;
 }
-.hero,
 .tiles button {
   display: block;
   position: relative;
@@ -54,15 +53,6 @@ body:has(.studio) > div.fixed {
   border-radius: 7cqw;
   transition: transform 0.22s;
 }
-.hero {
-  background: linear-gradient(120deg, #184cfa, #488dff);
-  padding: 6cqw;
-  margin-top: 5cqw;
-  height: 51cqw;
-}
-.hero strong {
-  font-size: 7cqw;
-}
 .studio p {
   font-size: clamp(12px, 3.6cqw, 16px);
   margin-top: 5px;
@@ -70,25 +60,11 @@ body:has(.studio) > div.fixed {
   letter-spacing: -0.025em;
   white-space: pre-line;
 }
-.hero b {
-  position: absolute;
-  bottom: 5cqw;
-  background: white;
-  color: #111;
-  padding: 2.3cqw 5cqw;
-  border-radius: 40px;
-  font-size: 14px;
-}
 .studio img {
   position: absolute;
   z-index: -1;
   filter: drop-shadow(0 10px 9px #04103644);
   pointer-events: none;
-}
-.hero img {
-  width: 58%;
-  right: -6%;
-  top: -6%;
 }
 .studio h2 {
   font-size: 6.5cqw;
@@ -199,8 +175,7 @@ body:has(.studio) > div.fixed {
 .studio dialog p {
   margin: 12px 0;
 }
-.studio button:active,
-.hero:active {
+.studio button:active {
   transform: scale(0.97);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -227,3 +202,12 @@ body:has(.studio) > div.fixed {
     }
   }
 }
+.studio .headline h1{font-size:9cqw}
+.studio .section-head{margin-bottom:14px}
+.studio .tiles img{width:78%;bottom:-2cqw;right:0}
+.studio .tiles button:nth-child(even) img{width:79%;bottom:-2cqw}
+.studio .tiles button:first-child,.studio .tiles button:last-child{background:#edf2ff}
+.studio .tiles button:nth-child(2){background:#22252f}
+.studio .tiles button:nth-child(3){background:#1449ea}
+.studio .tiles button:nth-child(3) img{filter:drop-shadow(0 8px 7px #092b98)}
+.studio .journal a{font-size:3.55cqw;padding:4cqw}

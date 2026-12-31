@@ -1,275 +1,186 @@
 "use client";
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
-import { markets, flight } from "@/lib/services.mjs";
-import { apiGet, apiPost } from "@/lib/apiClient";
-import "./studio.css";
-
-const cards = [
-  ["Покупки", "Три площадки", "orbit"],
-  ["Билеты", "Авиарейсы", "stack"],
-  ["Погода", "На три дня", "sky"],
-  ["Почта", "Gmail", "rings"],
-];
-const pages = [
-  ["Цели", "goals"],
-  ["На сегодня", "daily"],
-  ["Питание", "nutrition"],
-  ["Графики", "charts"],
-  ["Итоги", "summary"],
-  ["Настройки", "settings"],
-];
-export default function Studio() {
-  const dialog = useRef(null);
-  const [mode, setMode] = useState(0),
-    [date, setDate] = useState(""),
-    [count, setCount] = useState(null);
-  const [links, setLinks] = useState([]),
-    [note, setNote] = useState(""),
-    [busy, setBusy] = useState(false);
-  const seq = useRef(0);
-  useEffect(() => {
-    setDate(
-      new Date().toLocaleDateString("ru", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
+import { useEffect, useState } from "react";
+import {
+  Settings2,
+  ArrowUpRight,
+  ChevronRight,
+  CalendarDays,
+} from "lucide-react";
+import { apiGet } from "@/lib/apiClient";
+const dayKey = (d) =>
+  d.toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" });
+function week(now, days) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now - (6 - i) * 86400000);
+    return {
+      day: d.toLocaleDateString("ru", {
+        weekday: "short",
+        timeZone: "Europe/Moscow",
       }),
-    );
-    if (window.Telegram?.WebApp?.initData)
-      apiGet("/api/goals")
-        .then((r) => {
-          if (r.goals)
-            setCount(
-              r.goals.filter((g) => g.status === "active" && !g.is_daily)
-                .length,
-            );
-        })
-        .catch(() => {});
-  }, []);
-  function open(i) {
-    seq.current++;
-    setMode(i);
-    setLinks([]);
-    setNote("");
-    setBusy(false);
-    dialog.current.showModal();
-  }
-  async function submit(e) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      q = f.get("query")?.trim();
-    const id = ++seq.current;
-    setLinks([]);
-    setNote("");
-    setBusy(true);
-    try {
-      if (mode === 0 && q) setLinks(markets(q));
-      else if (mode === 1)
-        setLinks(flight(f.get("from"), f.get("to"), f.get("day")));
-      else if (mode === 2 && q) {
-        const res = await fetch("/api/weather?city=" + encodeURIComponent(q));
-        const data = await res.json();
-        if (id === seq.current) setNote(data.text);
-      } else if (mode === 3) {
-        if (!window.Telegram?.WebApp?.initData) {
-          setNote("Откройте дневник в Telegram.");
-          return;
-        }
-        const result = await apiPost("/api/mail", {
-          disable: e.nativeEvent.submitter.value === "off",
-        });
-        if (id === seq.current)
-          setNote(
-            result.script ||
-              result.message ||
-              "Откройте приложение заново в Telegram.",
-          );
-      } else setNote("Введите запрос.");
-    } catch (error) {
-      if (id === seq.current)
-        setNote(
-          mode === 1 ? error.message : "Ошибка подключения. Повторите попытку.",
-        );
-    } finally {
-      if (id === seq.current) setBusy(false);
+      ...days.find((v) => v.date === dayKey(d)),
+    };
+  });
+}
+export default function Home() {
+  const [state, set] = useState({}),
+    [now, time] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    function refresh() {
+      if (document.hidden) return;
+      time(Date.now());
+      if (!window.Telegram?.WebApp?.initData) {
+        set({ outside: true });
+        return;
+      }
+      for (const [key, path] of Object.entries({
+        goals: "goals",
+        food: "nutrition/today",
+        daily: "goals/daily",
+      }))
+        apiGet("/api/" + path)
+          .catch(() => ({ error: true }))
+          .then((data) => {
+            if (alive) set((prev) => ({ ...prev, [key]: data }));
+          });
     }
-  }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  const goals = state.goals?.goals?.filter(
+    (g) => !g.is_daily && g.status === "active",
+  );
+  const avg = goals?.length
+    ? Math.floor(
+        goals.reduce(
+          (sum, g) =>
+            sum +
+            Math.min(
+              100,
+              Math.max(0, (100 * g.current_value) / g.target_value || 0),
+            ),
+          0,
+        ) / goals.length,
+      )
+    : 0;
+  const days = week(now || 0, state.daily?.days || []),
+    today = days[6];
+  const total = state.food?.totals,
+    limit = state.food?.profile?.target_calories;
+  const logged = days.filter((d) => d.total);
   return (
-    <section className="studio">
-      <header>
+    <div className="home">
+      <header className="rail">
         <div>
-          <small>{date}</small>
+          <p>
+            {now &&
+              new Date(now).toLocaleDateString("ru", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                timeZone: "Europe/Moscow",
+              })}
+          </p>
           <h1>
             Мой день<span>.</span>
           </h1>
         </div>
-        <Link aria-label="Настройки" href="/miniapp/settings">
-          <svg
-            width="23"
-            height="23"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-          >
-            <path d="M3 7h5m4 0h9M3 17h10m4 0h4" />
-            <circle cx="10" cy="7" r="2.5" />
-            <circle cx="15" cy="17" r="2.5" />
-          </svg>
+        <Link href="/miniapp/settings" aria-label="Настройки">
+          <Settings2 />
         </Link>
       </header>
-      <Link className="hero" href="/miniapp/overview">
-        <img src="/studio/knot.webp" alt="" />
-        <strong>
-          Мой
-          <br />
-          прогресс
-        </strong>
-        <p>{count === null ? "Цели и питание" : "Активных целей · " + count}</p>
-        <b>Обзор <Arrow /></b>
-      </Link>
-      <h2>Сервисы</h2>
-      <div className="tiles">
-        {cards.map(([title, desc, img], i) => (
-          <button key={img} onClick={() => open(i)}>
-            <strong>{title}</strong>
-            <p>{desc}</p>
-            <i aria-hidden><Arrow /></i>
-            <img src={"/studio/" + img + ".webp"} alt="" />
+      {state.outside ? (
+        <p className="notice">
+          Откройте дневник в Telegram, чтобы увидеть свои данные.
+        </p>
+      ) : (
+        Object.values(state).some((d) => d?.error) && (
+          <button className="notice" onClick={() => location.reload()}>
+            Не все данные загрузились. Повторить
           </button>
-        ))}
-      </div>
-      <h2>Дневник</h2>
-      <div className="journal">
-        {pages.map(([name, path]) => (
-          <Link key={path} href={"/miniapp/" + path}>
-            {name}
-            <span><Arrow /></span>
-          </Link>
-        ))}
-      </div>
-      <dialog
-        ref={dialog}
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <div>
-          <button
-            className="dismiss"
-            aria-label="Закрыть"
-            onClick={() => dialog.current.close()}
-          >
-            ×
-          </button>
-          <h2>{cards[mode][0]}</h2>
-          <form
-            key={mode}
-            onSubmit={submit}
-            onChange={() => {
-              seq.current++;
-              setBusy(false);
-              setLinks([]);
-              setNote("");
-            }}
-          >
-            {mode === 1 ? (
-              <>
-                <p>В одну сторону · 1 пассажир</p>
-                <input
-                  name="from"
-                  required
-                  placeholder="Откуда · Москва или MOW"
-                />
-                <input name="to" required placeholder="Куда · Сочи или AER" />
-                <label>
-                  Дата вылета
-                  <input type="date" name="day" required />
-                </label>
-              </>
-            ) : mode === 3 ? (
-              <>
-                <p>
-                  Уведомления о новых непрочитанных письмах. В чат поступает
-                  только количество.
-                </p>
-                <p>
-                  Создайте проект в{" "}
-                  <a
-                    href="https://script.google.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Google Apps Script
-                  </a>
-                  , добавьте сервис Gmail API. Вставьте полученный скрипт и
-                  запустите install. Храните скрипт в тайне. Новый скрипт
-                  отключит предыдущий.
-                </p>
-                <button value="off" disabled={busy}>
-                  Отключить уведомления
-                </button>
-              </>
-            ) : (
-              <input
-                required
-                maxLength={80}
-                name="query"
-                placeholder={mode === 0 ? "Что найти?" : "Введите город"}
-              />
-            )}
-            <button className="action" disabled={busy}>
-              {busy
-                ? "Загрузка…"
-                : [
-                    "Найти товар",
-                    "Подобрать рейс",
-                    "Показать прогноз",
-                    "Создать скрипт",
-                  ][mode]}
-            </button>
-          </form>
-          <div aria-live="polite">
-            {note &&
-              (mode === 3 && note.startsWith("const ") ? (
-                <textarea
-                  readOnly
-                  onFocus={(e) => e.target.select()}
-                  value={note}
-                />
-              ) : (
-                <p>{note}</p>
-              ))}
+        )
+      )}
+      <section className="focus">
+        <Link href="/miniapp/goals">
+          <h2>
+            Мои цели <ArrowUpRight />
+          </h2>
+          <img src="/studio/target.webp" alt="" />
+          <strong>{goals ? avg + "%" : "—"}</strong>
+          <p>
+            {goals?.length
+              ? "В работе · " + goals.length
+              : goals
+                ? "Нет активных целей"
+                : "Общий прогресс"}
+          </p>
+          <div className="meter">
+            <i style={{ width: avg + "%" }} />
           </div>
-          {links.map(([name, url]) => (
-            <a
-              className="result"
-              key={url}
-              target="_blank"
-              rel="noreferrer"
-              href={url}
-            >
-              {name} <Arrow />
-            </a>
+        </Link>
+        <Link className="today" href="/miniapp/daily">
+          <CalendarDays size={18} />
+          Сегодня{" "}
+          <b>
+            {today.total
+              ? today.done + " из " + today.total
+              : state.daily?.days
+                ? "Нет задач"
+                : "—"}
+          </b>
+          <ChevronRight size={17} />
+        </Link>
+      </section>
+      <Link href="/miniapp/nutrition" className="meal">
+        <h2>
+          Питание <ArrowUpRight />
+        </h2>
+        <img src="/studio/apple.webp" alt="" />
+        <strong>
+          {total ? Math.round(total.calories) : "—"}{" "}
+          <small>{limit ? "из " + limit : ""} ккал</small>
+        </strong>
+        <div>
+          {["Белки", "Жиры", "Углеводы"].map((label, i) => (
+            <p key={label}>
+              {label}
+              <b>
+                {total
+                  ? Math.round(total[["protein", "fat", "carbs"][i]]) + " г"
+                  : "—"}
+              </b>
+            </p>
           ))}
-          {mode === 2 && (
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-              Open-Meteo
-            </a>
-          )}
         </div>
-      </dialog>
-    </section>
-  );
-}
-
-function Arrow() {
-  return (
-    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 20 20"
-      style={{display:"inline-block",verticalAlign:"-0.15em"}} fill="none"
-      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 15 15 5 M5 5h10v10"/>
-    </svg>
+      </Link>
+      <Link href="/miniapp/charts#daily" className="trend">
+        <h2>
+          Динамика <ArrowUpRight />
+        </h2>
+        <p>Цели дня за неделю</p>
+        <div className="week">
+          {days.map((d, i) => (
+            <div key={i}>
+              <b>{d.total ? d.pct + "%" : "·"}</b>
+              <div>
+                <i style={{ height: (d.pct || 0) + "%" }} />
+              </div>
+              {now && d.day}
+            </div>
+          ))}
+        </div>
+        {!logged.length && state.daily?.days && (
+          <p>Здесь появятся результаты ежедневных целей.</p>
+        )}
+      </Link>
+      <Link className="report" href="/miniapp/summary">
+        Итоги месяца и года <ChevronRight size={18} />
+      </Link>
+    </div>
   );
 }

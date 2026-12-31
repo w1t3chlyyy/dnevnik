@@ -1,5 +1,6 @@
 // app/miniapp/goals/page.js
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useMemo, useState } from "react";
 import { apiGet, apiPost, apiDelete } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -218,7 +219,7 @@ export default function GoalsPage() {
 
   useEffect(() => {
     apiGet("/api/goals").then((d) => {
-      setGoals(d.goals || []);
+      setGoals((d.goals || []).filter(g=>!g.is_daily));
       setLoading(false);
     });
   }, []);
@@ -248,7 +249,7 @@ export default function GoalsPage() {
     const res = await apiDelete(`/api/goals/${goalId}`);
     if (res?.error) {
       // не получилось — перезагрузить список, чтобы не разойтись с сервером
-      apiGet("/api/goals").then((d) => setGoals(d.goals || []));
+      apiGet("/api/goals").then((d) => setGoals((d.goals || []).filter(g=>!g.is_daily)));
     }
   }
 
@@ -257,10 +258,7 @@ export default function GoalsPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-white/35 mb-1">Все цели</p>
-        <h1 className="font-display text-[26px] leading-tight">Список целей</h1>
-      </header>
+      <Section title="Мои цели" hint={loading?"Дневник":"В работе · "+active.length+"   /   В архиве · "+archived.length} image="target" back="dashboard" links={[["daily","На сегодня"],["links","Связи целей"]]} />
 
       <div className="space-y-3">
         {loading &&
@@ -287,7 +285,7 @@ export default function GoalsPage() {
           <GlassPanel className="p-6 flex flex-col items-center text-center gap-2">
             <IconTarget size={22} className="text-white/30" />
             <p className="text-sm text-white/45">
-              Пусто. Создай цель командой <span className="font-mono text-white/70">/goal</span> в чате с ботом.
+              Пока нет целей. Скажи боту «Хочу прочитать 12 книг за год».
             </p>
           </GlassPanel>
         )}
@@ -328,7 +326,7 @@ export default function GoalsPage() {
       )}
 
       <p className="text-xs text-white/30 pt-1 text-center">
-        Новую цель можно создать командой /goal в чате с ботом.
+        Новые цели можно продиктовать боту.
       </p>
     </div>
   );

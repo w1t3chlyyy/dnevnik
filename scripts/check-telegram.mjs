@@ -1,0 +1,25 @@
+// Read-only release check. Never print Telegram URLs, IDs or credentials.
+if (process.env.VERCEL_ENV === "production" && process.env.TELEGRAM_BOT_TOKEN) {
+  async function read(method) {
+    const result = await fetch("https://api.telegram.org/bot" + process.env.TELEGRAM_BOT_TOKEN + "/" + method, {
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!result.ok) throw Error("Telegram unavailable");
+    return (await result.json()).result;
+  }
+  try {
+    const [info,me] = await Promise.all([read("getWebhookInfo"),read("getMe")]);
+    const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const app = new URL(process.env.MINIAPP_URL || "https://dnevnik-nine.vercel.app/miniapp/dashboard");
+    const enabled = (name) => !info.allowed_updates?.length || info.allowed_updates.includes(name);
+    console.log("Telegram readiness",JSON.stringify({
+      webhookMatchesApp:info.url===new URL("/api/telegram",app).href,
+      projectMatchesApp:domain ? app.host===domain : null,
+      businessMode:!!me.can_connect_to_business,
+      connections:enabled("business_connection") && enabled("business_message"),
+      messages:enabled("message")
+    }));
+  } catch {
+    console.warn("Telegram readiness unavailable");
+  }
+}

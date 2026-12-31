@@ -1,4 +1,5 @@
 "use client";
+import Section from "@/components/Section";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, apiDelete } from "@/lib/apiClient";
 import GlassPanel from "@/components/GlassPanel";
@@ -37,6 +38,19 @@ function Label({ children }) {
 }
 
 export default function TelegramPage() {
+  const [bot,setBot]=useState(null);
+  const [checking,check]=useState(false);
+  const [message,notify]=useState("");
+  async function refresh(){
+    check(true);
+    try {
+      const a=await apiGet("/api/telegram-panel/settings");
+      if(!a.settings)throw Error();
+      setBot(a.bot);setConn(a.connection);setS(prev=>prev||a.settings);
+      notify(a.connection?.is_enabled?"Подключение подтверждено":"Подключение пока не найдено.");
+    }catch{notify("Открой дневник из чата с ботом и повтори проверку.")}
+    finally{check(false)}
+  }
   const [conn, setConn] = useState(null);
   const [s, setS] = useState(null);
   const [providers, setProviders] = useState([]);
@@ -44,13 +58,14 @@ export default function TelegramPage() {
   const [kb, setKb] = useState([]);
   const [kbText, setKbText] = useState("");
   const [saving, setSaving] = useState(false);
+  const [failed,setFailed]=useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([apiGet("/api/telegram-panel/settings"), apiGet("/api/telegram-panel/chats"), apiGet("/api/telegram-panel/knowledge")])
       .then(([a, c, k]) => {
-        setConn(a.connection || null);
+        setBot(a.bot);setConn(a.connection || null);
         setS(a.settings || null);
         setProviders(a.providers || []);
         setChats(c.chats || []);
@@ -67,10 +82,15 @@ export default function TelegramPage() {
 
   async function save() {
     setSaving(true);
-    const r = await apiPost("/api/telegram-panel/settings", s);
-    if (r.settings) setS(r.settings);
-    setSaving(false);
-    setSaved(true);
+    setFailed(false);
+    setSaved(false);
+    try{
+      const r=await apiPost("/api/telegram-panel/settings",s);
+      if(!r.settings)throw Error();
+      setS(r.settings);
+      setSaved(true);
+    } catch {setFailed(true)}
+    finally{setSaving(false)}
   }
 
   async function patchChat(chat_id, patch) {
@@ -98,33 +118,33 @@ export default function TelegramPage() {
 
   return (
     <div className="space-y-5">
-      <header className="rise-in">
-        <h1 className="font-display text-[26px] leading-tight">Telegram</h1>
-      </header>
+      <Section title="Telegram" hint={connected?"Подключено":"Подключение без Premium"} image="" back="services" links={[]} />
 
-      {loading || !s ? (
+      {!loading&&!connected&&<GlassPanel className="p-5 space-y-3 text-sm">
+        <h2 className="font-display">Подключить аккаунт</h2>
+        <p>В настройках Telegram открой «Чат-боты» или «Автоматизация чатов». В некоторых версиях этот пункт находится в разделе «Telegram для бизнеса».</p>
+        <p>Выбери {bot?.username?"@"+bot.username:"этого бота"}, укажи нужные чаты и разреши отвечать. Сохрани выбор и вернись сюда.</p>
+        {bot?.enabled===false&&<p>Владельцу бота нужно включить Business Mode в BotFather.</p>}
+        {bot?.receives===false&&<p>Для бота не настроена доставка событий подключения.</p>}
+        {bot?.username&&<button className="chip px-4 py-3 border" onClick={async()=>{try{await navigator.clipboard.writeText("@"+bot.username);notify("Имя скопировано")}catch{notify("Скопируй имя вручную — @"+bot.username)}}}>Скопировать @{bot.username}</button>}
+        <a className="blue-action" href="tg://settings/business">Открыть настройки Telegram</a>
+        <button className="w-full py-2" disabled={checking} onClick={refresh}>{checking?"Проверяю…":"Проверить подключение"}</button>
+        <p role="status">{message}</p>
+      </GlassPanel>}
+      {loading ? (
         <GlassPanel className="h-40 p-4"><div className="h-full w-full animate-pulse" /></GlassPanel>
-      ) : (
+      ) : !s ? null : (
         <>
           {/* ---------- подключение ---------- */}
-          <GlassPanel strong={connected} className="p-5" delay={40}>
-            <p className="font-display text-base">{connected ? "Бот подключён" : "Бот не подключён"}</p>
-            {connected ? (
-              <div className="text-xs mt-2 space-y-0.5 text-white/80">
-                <p>Отвечать в чатах: {rights.can_reply ? "да" : "нет"}</p>
-                <p>Удалять свои сообщения: {rights.can_delete_sent_messages ? "да" : "нет"}</p>
-                <p>Удалять любые сообщения: {rights.can_delete_all_messages ? "да" : "нет"}</p>
-                <p>Управлять историями: {rights.can_manage_stories ? "да" : "нет"}</p>
-              </div>
-            ) : (
-              <ol className="text-xs text-white/60 mt-3 space-y-1.5 list-decimal list-inside leading-relaxed">
-                <li>Нужен Telegram Premium.</li>
-                <li>В @BotFather: Bot Settings → Business Mode → включить.</li>
-                <li>В Telegram: Настройки → Telegram для бизнеса → Чат-боты → выбрать этого бота.</li>
-                <li>Выдать права: отвечать, удалять сообщения, управлять историями.</li>
-              </ol>
-            )}
-          </GlassPanel>
+          {connected&&<GlassPanel strong className="p-5 space-y-2">
+            <h2 className="font-display">@{bot?.username||"Telegram"}</h2>
+            <p>Ответы в чатах · {rights.can_reply?"разрешены":"нет доступа"}</p>
+            <p>Удаление своих сообщений · {rights.can_delete_sent_messages?"да":"нет"}</p>
+            <p>Удаление чужих сообщений · {rights.can_delete_all_messages?"да":"нет"}</p>
+            <p>Управление историями · {rights.can_manage_stories?"да":"нет"}</p>
+            <button disabled={checking} onClick={refresh}>{checking?"Проверяю…":"Обновить права"}</button>
+            <p role="status">{message}</p>
+          </GlassPanel>}
 
           {/* ---------- настройки ---------- */}
           <GlassPanel className="p-5" delay={80}>
@@ -177,7 +197,7 @@ export default function TelegramPage() {
             />
 
             <button onClick={save} disabled={saving} className="mt-4 w-full rounded-full py-3 text-sm bg-[#2f6bff] disabled:opacity-50">
-              {saving ? "Сохраняю…" : saved ? "Сохранено ✓" : "Сохранить настройки"}
+              {saving ? "Сохраняю…" : failed ? "Не сохранено · Повторить" : saved ? "Сохранено ✓" : "Сохранить настройки"}
             </button>
           </GlassPanel>
 
