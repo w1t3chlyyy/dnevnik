@@ -11,6 +11,7 @@ export default function GooglePanel({ children }) {
     [key, select] = useState(""),
     [busy, setBusy] = useState(false),
     [items, list] = useState([]),
+    [nextPage, setNextPage] = useState(""),
     [note, say] = useState("");
   async function refresh() {
     if (!window.Telegram?.WebApp?.initData) return;
@@ -39,20 +40,27 @@ export default function GooglePanel({ children }) {
     seq.current++;
     say("");
     list([]);
+    setNextPage("");
     setBusy(false);
     const allowed = account.granted?.includes(k);
     select(allowed ? k : "");
     modal.current.showModal();
     if (k && !allowed) {
-      const selected = [...new Set([...(account.granted || []), k].map(
-        (id) => apps[id][3] ? "drive" : id,
-      ))];
+      const selected = [
+        ...new Set(
+          [...(account.granted || []), k].map((id) =>
+            apps[id][3] ? "drive" : id,
+          ),
+        ),
+      ];
       setPick(selected);
-      return run(() => apiGet("/api/drive/connect-url?apps=" + selected.join(",")));
+      return run(() =>
+        apiGet("/api/drive/connect-url?apps=" + selected.join(",")),
+      );
     }
     if (allowed) run(() => apiGet("/api/google?app=" + k));
   }
-  async function run(fn) {
+  async function run(fn, append = false) {
     if (!window.Telegram?.WebApp?.initData) {
       say("Откройте приложение из чата с ботом.");
       return;
@@ -82,7 +90,8 @@ export default function GooglePanel({ children }) {
         setPick(["drive"]);
         return;
       }
-      list(result.items || []);
+      setNextPage(result.next || "");
+      list((prev) => [...(append ? prev : []), ...(result.items || [])]);
       if (!result.items?.length) say("Здесь пока пусто.");
     } catch {
       say("Не удалось загрузить данные. Повторите попытку.");
@@ -144,7 +153,9 @@ export default function GooglePanel({ children }) {
                   </label>
                 ))}
               <p>
-                Gmail даст доступ к чтению почты. По запросу в личном чате бот покажет отправителя, тему и фрагмент письма. Отправлять и удалять письма он не сможет.
+                Gmail даст доступ к чтению почты. По запросу в личном чате бот
+                покажет отправителя, тему и фрагмент письма. Отправлять и
+                удалять письма он не сможет.
               </p>
               {account.connected && (
                 <p>Новый выбор заменит текущее подключение Google.</p>
@@ -195,6 +206,12 @@ export default function GooglePanel({ children }) {
                   </button>
                 </form>
               )}
+              {key === "youtube" && (
+                <p>
+                  Собственные плейлисты выбранного канала. Чужие сохранённые
+                  подборки сюда не входят.
+                </p>
+              )}
               {items.map(([name, url], i) => (
                 <a
                   key={i}
@@ -206,6 +223,24 @@ export default function GooglePanel({ children }) {
                   {name}
                 </a>
               ))}
+              {key === "youtube" && nextPage && (
+                <button
+                  className="action"
+                  disabled={busy}
+                  onClick={() =>
+                    run(
+                      () =>
+                        apiGet(
+                          "/api/google?app=youtube&pageToken=" +
+                            encodeURIComponent(nextPage),
+                        ),
+                      true,
+                    )
+                  }
+                >
+                  Показать ещё
+                </button>
+              )}
             </>
           )}
           <p role="status">{busy ? "Загружаю…" : note}</p>
