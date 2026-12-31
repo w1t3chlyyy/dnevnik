@@ -23,3 +23,22 @@ if (process.env.VERCEL_ENV === "production" && process.env.TELEGRAM_BOT_TOKEN) {
     console.warn("Telegram readiness unavailable");
   }
 }
+
+if (process.env.VERCEL_ENV === "production" && process.env.GOOGLE_CLIENT_ID) {
+  const { googleLoginUrl } = await import("../lib/googleOAuth.mjs");
+  const { googleRedirect } = await import("../lib/oauthRedirect.mjs");
+  const params = new URL(googleLoginUrl("build-check", ["drive"])).searchParams;
+  const uri = params.get("redirect_uri");
+  const id = params.get("client_id");
+  const expected = "https://dnevnik-nine.vercel.app/api/drive/oauth-callback";
+  const checks = {
+    registeredClient: id.startsWith("525102280394-hbmivp"),
+    callbackMatches: uri === expected,
+    previousCallbackMatches: googleRedirect({...process.env, GOOGLE_CLIENT_ID: ""}) === expected,
+    secretConfigured: Boolean(process.env.GOOGLE_CLIENT_SECRET?.trim()),
+  };
+  console.log("Google OAuth readiness", JSON.stringify(checks));
+  if (process.env.VERCEL_PROJECT_ID === "prj_VbbrSxMJTau7LsjbRvhLwCHPlTw9" &&
+    (!checks.registeredClient || !checks.callbackMatches || !checks.secretConfigured))
+    throw Error("Google OAuth configuration does not match Dnevnik Production");
+}
