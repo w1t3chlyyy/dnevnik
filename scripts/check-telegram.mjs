@@ -42,3 +42,9 @@ if (process.env.VERCEL_ENV === "production" && process.env.GOOGLE_CLIENT_ID) {
     (!checks.registeredClient || !checks.callbackMatches || !checks.secretConfigured))
     throw Error("Google OAuth configuration does not match Dnevnik Production");
 }
+
+if (process.env.VERCEL_ENV==="production" && process.env.COMPOSIO_API_KEY) {
+  const {probe}=await import("../lib/composio.mjs");
+  try { console.log("Composio readiness",JSON.stringify(await probe())); }
+  catch { console.warn("Composio readiness unavailable"); }
+}
