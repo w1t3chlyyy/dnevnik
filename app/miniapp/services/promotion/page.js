@@ -199,13 +199,13 @@ function Composer({ service: key, onSchedule }) {
     let attempts = 0;
     while (res.processing && attempts++ < 8) {
       setPreview({ ...preview, ...res });
-      note("Instagram обрабатывает файл…");
+      note("Площадка обрабатывает публикацию…");
       await new Promise((resolve) => setTimeout(resolve, 5000));
       res = await api("publish", res.nonce);
     }
     if (res.processing) {
       setPreview({ ...preview, ...res });
-      note("Файл ещё обрабатывается. Продолжи проверку через минуту.");
+      note("Публикация ещё обрабатывается. Продолжи проверку через минуту.");
       return;
     }
     if (input.publishAt && !upload) onSchedule();
@@ -250,7 +250,8 @@ function Composer({ service: key, onSchedule }) {
           <div>
             {!profile && configured && (
               <button disabled={busy} onClick={connect}>
-                Подключить <ArrowUpRight size={15} />
+                {key === "threads" ? "Подключить через Zernio" : "Подключить"}{" "}
+                <ArrowUpRight size={15} />
               </button>
             )}
             <button disabled={busy} onClick={refresh}>
@@ -370,6 +371,12 @@ function Composer({ service: key, onSchedule }) {
           </>
         )}
       </fieldset>
+      {key === "threads" && !profile && (
+        <p>
+          В Zernio выбери рабочее пространство с одним подключённым профилем
+          Threads. После авторизации нажми «Проверить».
+        </p>
+      )}
       {preview && (
         <div className="review">
           <small>
