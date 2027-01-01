@@ -152,3 +152,53 @@ test("Google catalogue apps use their corresponding API", async () => {
     /9/,
   );
 });
+
+test("unnamed repositories bypass model and query only linked providers", async () => {
+  const { repositoryLists } = await import("../lib/catalogChat.mjs");
+  for (const phrase of [
+    "Покажи мои репозитории",
+    "Какие у меня есть репозитории?",
+    "Скинь список моих репозиториев",
+    "Мои репы",
+    "list my repos",
+    "Репозитории GitHub/GitLab",
+  ])
+    assert.equal(catalogRequest(phrase)?.key, "repositories", phrase);
+  assert.equal(
+    catalogRequest("покажи мои репозитории на гит лабе").key,
+    "gitlab",
+  );
+  assert.equal(
+    catalogRequest("Покажи мои репозитории на GitHub").key,
+    "github",
+  );
+  for (const phrase of [
+    "Напомни проверить репозитории",
+    "Что такое репозиторий?",
+    "Создай репозиторий",
+  ])
+    assert.equal(catalogRequest(phrase), null);
+  for (const connected of [[], ["github"], ["gitlab"], ["github", "gitlab"]]) {
+    const calls = [];
+    const { results } = await repositoryLists(
+      17,
+      async (id) => ({ connected: [...connected, "notion"] }),
+      async (...args) => {
+        calls.push(args);
+        if (args[1] === "gitlab") throw Error("quota");
+        return {
+          items: [["owner/project", "https://github.com/owner/project"]],
+        };
+      },
+    );
+    assert.deepEqual(
+      calls,
+      connected.map((k) => [17, k, "list"]),
+    );
+    assert.equal(results.length, connected.length);
+    if (connected.includes("github"))
+      assert.equal(results[0].items[0][0], "owner/project");
+    if (connected.includes("gitlab"))
+      assert.match(results.at(-1).error, /Лимит/);
+  }
+});
