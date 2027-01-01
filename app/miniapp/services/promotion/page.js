@@ -158,12 +158,13 @@ function Composer({ service: key, onSchedule }) {
       setProgress(null);
     }
   }
-  const [configured, configure] = useState(true);
+  const [configured, configure] = useState(key !== "threads");
   const refresh = () =>
     run(async () => {
       account(null);
       if (["threads", "vk"].includes(key)) {
         const info = await apiGet("/api/integrations");
+        configure(Boolean(info.enabled?.includes(key)));
         if (info.enabled && !info.enabled.includes(key)) {
           configure(false);
           throw Error(
@@ -251,7 +252,7 @@ function Composer({ service: key, onSchedule }) {
           <div>
             {!profile && configured && (
               <button disabled={busy} onClick={connect}>
-                {key === "threads" ? "Подключить через Zernio" : "Подключить"}{" "}
+                {key === "threads" ? "Подключить Threads" : "Подключить"}{" "}
                 <ArrowUpRight size={15} />
               </button>
             )}
@@ -374,8 +375,7 @@ function Composer({ service: key, onSchedule }) {
       </fieldset>
       {key === "threads" && !profile && (
         <p>
-          В Zernio выбери рабочее пространство с одним подключённым профилем
-          Threads. После авторизации нажми «Проверить».
+          {configured ? "После авторизации Threads нажми «Проверить»." : "Ожидается активация приложения Meta."}
         </p>
       )}
       {preview && (

@@ -38,7 +38,7 @@ async function handle(req) {
     return Response.json(
       {
         error:
-          e.message === "quota"
+          e.message === "threads_setup" ? "Для подключения Threads требуется активация приложения Meta владельцем." : e.message === "quota"
             ? "Лимит Composio исчерпан. Повтори позже."
             : e.message === "format"
               ? "Ответ сервиса не удалось разобрать."
