@@ -91,3 +91,15 @@ test("audio extraction and cover requests", () => {
   assert.equal(mediaIntent("вытащи звук https://pin.it/test").kind, "audio");
   assert.equal(mediaIntent("скачай обложку https://youtu.be/test").kind, "image");
 });
+test("diagnostics distinguish empty views from missing permissions", async () => {
+  const report = await serviceCheck({
+    connections: () => ({connected: []}),
+    googleKeys: () => ["drive", "gmail", "youtube", "tasks"],
+    googleRead: (key) => ({items: [], channel: key === "youtube" ? "Студия" : null}),
+  });
+  assert.match(report, /4 из 4/);
+  assert.match(report, /Студия · своих плейлистов 0/);
+  assert.match(report, /счётчик непрочитанных/);
+  assert.match(report, /нет доступных приложению файлов/);
+  assert.match(report, /в основном списке/);
+});
