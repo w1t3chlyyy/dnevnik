@@ -105,3 +105,45 @@ test("map all supported read-only results and refuse unknown structures", () => 
     assert.equal(itemsFor(k, examples[k])[0][0], "demo", k);
   assert.throws(() => itemsFor("github", { error: "oops" }));
 });
+
+test("project actions pin each managed session to one read operation", async (t) => {
+  const { managedProject } = await import("../lib/composio.mjs");
+  let allowed;
+  mock(t, (url, body) => {
+    if (url.pathname.endsWith("/connected_accounts"))
+      return {
+        items: ["github", "gitlab", "figma"].map((slug) => ({
+          id: "ca_" + slug,
+          user_id: url.searchParams.get("user_ids"),
+          status: "ACTIVE",
+          toolkit: { slug },
+        })),
+      };
+    if (url.pathname.endsWith("/session")) {
+      const [key] = body.toolkits.enable;
+      assert.deepEqual(body.connected_accounts[key], ["ca_" + key]);
+      allowed = body.tools[key].enable;
+      return { session_id: "test" };
+    }
+    assert.deepEqual(allowed, [body.tool_slug]);
+    return {
+      result_type: "completed",
+      data: {
+        response_data: body.tool_slug.startsWith("FIGMA")
+          ? { images: { "3:4": "url" } }
+          : [{ id: "abc1234" }],
+      },
+    };
+  });
+  for (const k of ["github", "gitlab"])
+    assert.equal(
+      (await managedProject(8, k, { path: "org/repo" }))[0].id,
+      "abc1234",
+    );
+  assert.equal(
+    (await managedProject(8, "figma", { file: "abcde", node: "3:4" })).images[
+      "3:4"
+    ],
+    "url",
+  );
+});
