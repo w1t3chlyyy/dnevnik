@@ -1,4 +1,5 @@
 import { supabaseAdmin as db } from "@/lib/supabase";
+import { moscowStart } from "@/lib/diaryTools.mjs";
 import { verifyInitData } from "@/lib/verifyTelegram";
 
 export async function GET(req) {
@@ -13,16 +14,16 @@ export async function GET(req) {
     .maybeSingle();
   if (!user) return Response.json({ days: [] });
 
-  const since = new Date();
-  since.setDate(since.getDate() - 13);
+  const since = moscowStart(14);
 
-  const { data: rows } = await db
+  const { data: rows, error } = await db
     .from("food_logs")
     .select("logged_at, calories, protein, fat, carbs")
     .eq("user_id", user.id)
-    .gte("logged_at", since.toISOString())
+    .gte("logged_at", since)
     .order("logged_at", { ascending: true });
 
+  if(error)return Response.json({error:"db_error"},{status:500});
   const byDate = {};
   for (const r of rows || []) {
     // sv-SE даёт готовый формат YYYY-MM-DD, с учётом московской таймзоны

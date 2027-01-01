@@ -110,7 +110,7 @@ export default function Home() {
           <h2>
             Мои цели <ArrowUpRight />
           </h2>
-          <img src="/studio/target.svg" alt="" />
+          <picture style={{display:"contents"}}><source media="(prefers-reduced-motion: reduce)" srcSet="/studio/target.svg" /><img src="/studio/home-target.svg" alt="" /></picture>
           <strong>{goals ? avg + "%" : "—"}</strong>
           <p>
             {goals?.length
@@ -140,7 +140,7 @@ export default function Home() {
         <h2>
           Питание <ArrowUpRight />
         </h2>
-        <img src="/studio/apple.svg" alt="" />
+        <picture style={{display:"contents"}}><source media="(prefers-reduced-motion: reduce)" srcSet="/studio/apple.svg" /><img src="/studio/home-apple.svg" alt="" /></picture>
         <strong>
           {total ? Math.round(total.calories) : "—"}{" "}
           <small>{limit ? "из " + limit : ""} ккал</small>

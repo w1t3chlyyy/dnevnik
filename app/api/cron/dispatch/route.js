@@ -1,4 +1,5 @@
 // app/api/cron/dispatch/route.js
+import { dispatchReminders } from "@/lib/reminderClock.mjs";
 import { NextResponse } from "next/server";
 import { InlineKeyboard } from "grammy";
 import { supabaseAdmin as db } from "@/lib/supabase";
@@ -55,10 +56,10 @@ const MEAL_PROMPTS = [
 
 // Простая защита эндпоинта: если задан CRON_SECRET — требуем его в
 // query (?secret=...) или в заголовке x-cron-secret / Authorization: Bearer.
-// Если не задан — не блокируем (но это не рекомендуется для продакшена).
+// Без настроенного секрета запросы GET отключены.
 function checkSecret(req) {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return true;
+  if (!secret) return false;
   const url = new URL(req.url);
   const fromQuery = url.searchParams.get("secret");
   const auth = req.headers.get("authorization") || "";
@@ -110,51 +111,12 @@ export async function GET(req) {
     results.errors.push(`stale-daily-query:${e.message}`);
   }
 
-  // 1) Разовые напоминания ("помыть посуду в 22:00")
   try {
-    const { data: due, error } = await db
-      .from("reminders")
-      .select("id, message, users!inner(telegram_id)")
-      .eq("type", "once")
-      .eq("is_sent", false)
-      .lte("remind_at", nowIso);
-    if (error) throw error;
-
-    for (const r of due || []) {
-      try {
-        await bot.api.sendMessage(r.users.telegram_id, `⏰ ${r.message}`);
-        await db.from("reminders").update({ is_sent: true, sent_at: nowIso }).eq("id", r.id);
-        results.onceSent++;
-      } catch (e) {
-        results.errors.push(`once:${r.id}:${e.message}`);
-      }
-    }
-  } catch (e) {
-    results.errors.push(`once-query:${e.message}`);
-  }
-
-  // 2) Ежедневные напоминания о целях (старый механизм, теперь реально отправляется)
-  try {
-    const { data: dailyRows, error } = await db
-      .from("reminders")
-      .select("id, cron_time, message, last_sent_date, users!inner(telegram_id)")
-      .or("type.is.null,type.eq.daily");
-    if (error) throw error;
-
-    for (const r of dailyRows || []) {
-      if (!isDueNow(r.cron_time)) continue;
-      if (r.last_sent_date === today) continue; // уже отправляли сегодня в этом окне
-      try {
-        await bot.api.sendMessage(r.users.telegram_id, r.message);
-        await db.from("reminders").update({ last_sent_date: today }).eq("id", r.id);
-        results.dailySent++;
-      } catch (e) {
-        results.errors.push(`daily:${r.id}:${e.message}`);
-      }
-    }
-  } catch (e) {
-    results.errors.push(`daily-query:${e.message}`);
-  }
+    const reminders = await dispatchReminders(db,bot.api);
+    results.onceSent=reminders.onceSent;
+    results.dailySent=reminders.dailySent;
+    results.errors.push(...reminders.errors);
+  } catch { results.errors.push("reminders"); }
 
   // 3) Утренняя мотивация + предложение поставить цель на день
   try {
@@ -257,4 +219,15 @@ export async function GET(req) {
   }
 
   return NextResponse.json({ ok: true, ...results });
+}
+
+// One-use wake-up from Supabase. Never launches general digests or broadcasts.
+export async function POST(req){
+  const {ticket}=await req.json().catch(()=>null)||{};
+  if(typeof ticket!=="string"||!/^[0-9a-f-]{36}$/.test(ticket))return new Response(null,{status:403});
+  const {data}=await db.from("reminder_ticks").delete().eq("ticket",ticket)
+    .gte("issued_at",new Date(Date.now()-120000).toISOString()).select("ticket").maybeSingle();
+  if(!data)return new Response(null,{status:403});
+  const result=await dispatchReminders(db,bot.api);
+  return NextResponse.json(result,{status:result.errors.length?502:200});
 }

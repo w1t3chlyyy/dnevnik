@@ -60,7 +60,7 @@ body:has(.studio) > div.fixed {
   letter-spacing: -0.025em;
   white-space: pre-line;
 }
-.studio img {
+.studio .tiles img {
   position: absolute;
   z-index: -1;
   filter: drop-shadow(0 10px 9px #04103644);
@@ -179,7 +179,7 @@ body:has(.studio) > div.fixed {
   transform: scale(0.97);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .studio img {
+  .studio .tiles img {
     animation: floatObject 6s ease-in-out infinite;
   }
   .studio dialog[open],

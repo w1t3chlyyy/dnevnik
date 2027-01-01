@@ -123,8 +123,7 @@ main {
   display: block;
   padding: 5.5cqw;
 }
-.home img,
-.headline img {
+.home img {
   position: absolute;
   pointer-events: none;
   filter: drop-shadow(0 12px 10px #08133930);
@@ -247,14 +246,19 @@ main {
   min-height: 90px;
   margin-top: 12px;
 }
-.headline:has(img) > div {
-  width: 70%;
+.headline.with-art {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) min(31cqw,120px);
+  gap: 1cqw;
+  padding-block: 4px;
 }
+.headline.with-art > div { min-width: 0; overflow-wrap: anywhere; }
 .headline img {
-  width: 32%;
-  right: -1%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-8deg);
+  display:block;
+  width:100%;
+  aspect-ratio:1;
+  pointer-events:none;
+  background:radial-gradient(closest-side, #245bff21,transparent);
 }
 .headline p {
   margin-top: 7px;
@@ -340,9 +344,7 @@ main .space-y-5 > * + * {
   .trend {
     animation-delay: 0.14s;
   }
-  .home img {
-    animation: breathe 6s ease-in-out infinite;
-  }
+
   main a,
   main button {
     transition: transform 0.18s;
@@ -350,12 +352,6 @@ main .space-y-5 > * + * {
   main a:active,
   main button:active {
     transform: scale(0.974);
-  }
-  @keyframes breathe {
-    50% {
-      translate: 0 -4px;
-      rotate: 5deg;
-    }
   }
   @keyframes enter {
     from {
@@ -372,14 +368,5 @@ main .space-y-5 > * + * {
 .home .meal img{width:30%;top:3%;right:4%}
 .home .focus img{width:44%;right:3%;top:2%}
 .section-head { container-type: inline-size; }
-.headline:has(img) > div { min-width: 0; overflow-wrap: anywhere; }
-.headline:has(img) h1 { font-size: min(8.4cqw, 36px); }
-.promo .headline:has(img) h1 { font-size: min(7.4cqw, 32px); }
-.headline img { max-width: 116px; }
-@media (prefers-reduced-motion: no-preference) {
-  .headline img { animation: art-arrive .52s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes art-arrive {
-    from { opacity: 0; transform: translateY(-43%) rotate(-21deg) scale(.86); }
-    to { opacity: 1; transform: translateY(-50%) rotate(-8deg) scale(1); }
-  }
-}
+.section-head .headline.with-art h1 { font-size: min(8.1cqw, 36px); }
+.promo .section-head .headline.with-art h1 { font-size: min(7.2cqw, 32px); }

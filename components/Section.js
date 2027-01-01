@@ -17,12 +17,15 @@ export default function Section({
           <Settings2 size={20} />
         </Link>
       </div>
-      <div className="headline">
+      <div className={image ? "headline with-art" : "headline"}>
         <div>
           <h1>{title}</h1>
           <p>{hint}</p>
         </div>
-        {image && <img src={"/studio/" + image + ".svg"} alt="" />}
+        {image && <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet={"/studio/static/" + image + ".svg"} />
+          <img src={"/studio/" + image + ".svg"} alt="" />
+        </picture>}
       </div>
       {links.length > 0 && (
         <div className="shortcuts">
