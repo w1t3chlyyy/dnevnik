@@ -1,3 +1,4 @@
+import { digestKeys, setDigest } from "@/lib/serviceDigest";
 import { verifyInitData } from "@/lib/verifyTelegram";
 import { summary, action } from "@/lib/connections";
 async function handle(req) {
@@ -11,14 +12,39 @@ async function handle(req) {
       { status: 401 },
     );
   try {
-    if (req.method === "GET") return Response.json(await summary(user.id));
+    if (req.method === "GET") {
+      const [info, daily] = await Promise.all([
+        summary(user.id),
+        digestKeys(user.id),
+      ]);
+      return Response.json(
+        { ...info, daily },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const { key, op } = await req.json();
+    if (op === "daily-on" || op === "daily-off") {
+      if (
+        op === "daily-on" &&
+        !(await summary(user.id)).connected.includes(key)
+      )
+        throw Error("missing");
+      await setDigest(user.id, key, op === "daily-on");
+      return Response.json({ ok: true });
+    }
+    if (op === "disconnect") await setDigest(user.id, key, false);
     return Response.json(await action(user.id, key, op));
-  } catch {
+  } catch (e) {
     return Response.json(
       {
         error:
-          "Нет доступа. Проверьте разрешения или подключите аккаунт заново.",
+          e.message === "quota"
+            ? "Лимит Composio исчерпан. Повтори позже."
+            : e.message === "format"
+              ? "Ответ сервиса не удалось разобрать."
+              : e.message === "execution"
+                ? "Сервис отклонил чтение. Проверь разрешения аккаунта."
+                : "Нет доступа. Проверьте разрешения или подключите аккаунт заново.",
       },
       { status: 502 },
     );

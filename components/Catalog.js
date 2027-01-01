@@ -54,7 +54,11 @@ export default function Catalog() {
     };
     refresh();
     document.addEventListener("visibilitychange", visible);
-    return () => document.removeEventListener("visibilitychange", visible);
+    window.Telegram?.WebApp?.onEvent?.("activated", visible);
+    return () => {
+      document.removeEventListener("visibilitychange", visible);
+      window.Telegram?.WebApp?.offEvent?.("activated", visible);
+    };
   }, []);
   function reset(k = "") {
     seq.current++;
@@ -79,6 +83,7 @@ export default function Catalog() {
       if (id !== seq.current) return;
       if (data.url) {
         window.Telegram.WebApp.openLink(data.url);
+        setResult({ pending: true });
         return;
       }
       if (data.ok) {
@@ -191,16 +196,23 @@ export default function Catalog() {
                               reset(k);
                               if (accounts.connected.includes(k))
                                 load(k, "list");
-                              else if (accounts.enabled.includes(k))
+                              else if (
+                                accounts.enabled.includes(k) &&
+                                !accounts.offline
+                              )
                                 load(k, "connect");
                             }}
                           >
                             <Badge k={k} />
                             <span>
                               {label}
-                              <small>{!active && ((apps[k] && k !== "gmail") || accounts.enabled.includes(k))
-                                ? "Подключить · " + subtitle
-                                : subtitle}</small>
+                              <small>
+                                {!active &&
+                                ((apps[k] && k !== "gmail") ||
+                                  accounts.enabled.includes(k))
+                                  ? "Подключить · " + subtitle
+                                  : subtitle}
+                              </small>
                             </span>
                             {active ? (
                               <CheckCircle2 color="#548dff" size={19} />
@@ -238,7 +250,21 @@ export default function Catalog() {
                             : "Подключить Gmail"}
                         </button>
                       )}
-                      {enabled && !linked && (
+                      {accounts.managed?.includes(key) && (
+                        <p>
+                          {accounts.offline
+                            ? "Нет связи с Composio. Обнови статус."
+                            : linked
+                              ? "Подключено через Composio"
+                              : "Вход через Composio. После подтверждения вернись в Telegram."}
+                        </p>
+                      )}
+                      {(result.pending || accounts.offline) && (
+                        <button className="action" onClick={refresh}>
+                          Проверить подключение
+                        </button>
+                      )}
+                      {enabled && !linked && !accounts.offline && (
                         <button
                           className="action"
                           disabled={busy}
@@ -255,6 +281,26 @@ export default function Catalog() {
                           >
                             Обновить
                           </button>
+                          <button
+                            className="action"
+                            disabled={busy}
+                            onClick={() =>
+                              load(
+                                key,
+                                accounts.daily?.includes(key)
+                                  ? "daily-off"
+                                  : "daily-on",
+                              )
+                            }
+                          >
+                            {accounts.daily?.includes(key)
+                              ? "Отключить сводку"
+                              : "Включить сводку в Telegram"}
+                          </button>
+                          <p>
+                            Ежедневно с 09:00 до 10:00 МСК · до 5 записей в
+                            личный чат
+                          </p>
                           <button
                             className="ml-5"
                             onClick={() => {
