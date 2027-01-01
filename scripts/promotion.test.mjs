@@ -158,3 +158,11 @@ test("scheduled delivery rejects past times, unsupported providers and changing 
   await deliver(1, d, "-12345", null, channel);
   assert.equal(sent, 1);
 });
+
+test("nickname and multi-platform capability questions from chat", async () => {
+  const { publicationQuestion } = await import("../lib/promotion.mjs");
+  assert.deepEqual(catalogRequest("какой ник у меня в инсте?"), { key:"instagram",profile:true });
+  assert.deepEqual(publicationQuestion("выложить видео в инстаграм вк рутуб ютуб сможешь?").sort(),
+    ["instagram","rutube","vk","youtube"]);
+  assert.deepEqual(publicationQuestion("выложи в инстаграм «можешь?»"), []);
+});
