@@ -156,3 +156,13 @@ test("reject disabled or restricted personal Threads profiles",async()=>{
     await assert.rejects(zernioThreads("test",async()=>Response.json({data:[{...account,...fields}]})));
   }
 });
+
+import {mergeConnections} from '../lib/connectionSummary.mjs';
+test('existing Threads login survives enabled Composio integrations and outages',()=>{
+  for (const active of [null,[],[{toolkit:{slug:'github'}}]]) {
+    const result=mergeConnections({existingThreadsLogin:true,enabled:[],connected:[]},['github'],active);
+    assert.equal(result.existingThreadsLogin,true);
+    assert.ok(!result.connected.includes('threads'));
+    assert.equal(result.connected.includes('github'),Boolean(active?.length));
+  }
+});
