@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mediaIntent, downloadMedia } from "../lib/media.mjs";
+import { catalogRequest } from "../lib/catalogChat.mjs";
+import { serviceCheck } from "../lib/serviceCheck.mjs";
+test("media requests, bare links and provider isolation", () => {
+  for (const [site, url] of Object.entries({
+    youtube: "youtu.be/abc",
+    instagram: "www.instagram.com/reel/id",
+    tiktok: "vm.tiktok.com/abc",
+    threads: "www.threads.com/@me/post/1",
+    soundcloud: "soundcloud.com/u/name",
+    pinterest: "pin.it/id",
+    vk: "vk.com/audio-1_1",
+    yandex: "music.yandex.ru/album/12/track/35",
+  })) {
+    assert.equal(mediaIntent("https://" + url)?.site, site);
+    assert.equal(mediaIntent("скачай музыку https://" + url).kind, "audio");
+  }
+  for (const text of [
+    "https://youtube.com.example.org/a",
+    "https://www.youtube.com@evil.org/a",
+    "напомни скачать https://youtu.be/1",
+    "опубликуй https://www.threads.com/test",
+    "расскажи о https://youtu.be/id",
+  ])
+    assert.equal(mediaIntent(text), null);
+  assert.equal(mediaIntent("скачай фото https://pin.it/id").kind, "image");
+});
+test("no delivery in a group", async () =>
+  assert.match(
+    await downloadMedia({ chat: { type: "group" }, reply: (x) => x }, {}, {}),
+    /личном/,
+  ));
+test("all connected services checked with independent failures", async () => {
+  assert.equal(catalogRequest("Проверь все подключения").key, "check");
+  const text = await serviceCheck({
+    connections: () => ({ connected: ["github", "instagram"] }),
+    googleKeys: () => ["gmail"],
+    googleRead: () => ({ items: [] }),
+    read: (k) => {
+      if (k === "github") throw Error("quota");
+      return { items: [["private data"]] };
+    },
+  });
+  assert.match(text, /✓ Gmail/);
+  assert.match(text, /× GitHub/);
+  assert.match(text, /✓ Instagram/);
+  assert.doesNotMatch(text, /private data/);
+});
+test("chat routes connected providers in Russian and English", () => {
+  for (const [key, name] of Object.entries({
+    github: "GitHub",
+    gitlab: "GitLab",
+    instagram: "Instagram",
+    threads: "Threads",
+    slack: "Слэк",
+    trello: "Трелло",
+    dropbox: "Дропбокс",
+    canva: "Канва",
+    miro: "Miro",
+    todoist: "Todoist",
+    figma: "Фигма",
+    zoom: "Zoom",
+    notion: "Notion",
+    youtube: "YouTube",
+    calendar: "Google Calendar",
+    tasks: "Google Tasks",
+    contacts: "Google Contacts",
+    sheets: "Google Sheets",
+    slides: "Google Slides",
+    forms: "Google Forms",
+    drive: "Google Drive",
+    docs: "Google Docs",
+    vk: "ВКонтакте",
+  })) {
+    assert.equal(catalogRequest("покажи мои данные " + name)?.key, key, name);
+  }
+});

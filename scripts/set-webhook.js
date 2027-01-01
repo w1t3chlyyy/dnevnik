@@ -12,6 +12,7 @@ async function main() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       url: webhookUrl,
+      secret_token: process.env.TELEGRAM_WEBHOOK_SECRET?.trim() || undefined,
       allowed_updates: [
         "message",
         "callback_query",

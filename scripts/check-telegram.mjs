@@ -48,3 +48,18 @@ if (process.env.VERCEL_ENV==="production" && process.env.COMPOSIO_API_KEY) {
   try { console.log("Composio readiness",JSON.stringify(await probe())); }
   catch { console.warn("Composio readiness unavailable"); }
 }
+
+// Bind incoming personal-data requests to the registered production webhook.
+if (process.env.VERCEL_ENV==="production" && process.env.VERCEL_PROJECT_ID==="prj_VbbrSxMJTau7LsjbRvhLwCHPlTw9" && process.env.TELEGRAM_WEBHOOK_SECRET) {
+  const bot="https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN+"/";
+  const expected="https://dnevnik-nine.vercel.app/api/telegram";
+  const secret=process.env.TELEGRAM_WEBHOOK_SECRET.trim();
+  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(secret))throw Error("Invalid Telegram webhook secret format");
+  const {result}=await fetch(bot+"getWebhookInfo",{signal:AbortSignal.timeout(6500)}).then(r=>r.json());
+  if(result?.url!==expected)throw Error("Unexpected webhook destination");
+  const response=await fetch(bot+"setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({url:expected,secret_token:secret,allowed_updates:result.allowed_updates,max_connections:result.max_connections}),
+    signal:AbortSignal.timeout(6500)});
+  if(!response.ok||!(await response.json()).ok)throw Error("Webhook verification setup failed");
+  console.log("Telegram sender verification configured");
+}
