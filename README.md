@@ -65,7 +65,7 @@ TELEGRAM_BOT_TOKEN=xxx MINIAPP_URL=https://<домен>/miniapp/dashboard node s
 
 Каталог находится на `/miniapp/services`. Google использует существующие настройки. Telegram подключается через настройки самого клиента. Внешние приложения регистрируются независимо у каждого провайдера. Без настроенного OAuth каталог показывает только внешние действия и публичный поиск.
 
-Для каждого провайдера из `lib/providers.js` задайте в серверном окружении Vercel пару `<ПРЕФИКС>_OAUTH_ID` и `<ПРЕФИКС>_OAUTH_SECRET`. Используйте один и тот же HTTPS callback на всех этих платформах, например `https://dnevnik-nine.vercel.app/api/integrations/callback`. Адрес формируется из MINIAPP_URL. Не публикуйте секреты в браузере или репозитории.
+Для каждого провайдера из `lib/providers.js` задайте в серверном окружении Vercel пару `<ПРЕФИКС>_OAUTH_ID` и `<ПРЕФИКС>_OAUTH_SECRET`. Используйте один и тот же HTTPS callback на всех этих платформах, например `https://dhustle.vercel.app/api/integrations/callback`. Адрес формируется из MINIAPP_URL. Не публикуйте секреты в браузере или репозитории.
 
 | Префикс | Доступ |
 | --- | --- |
@@ -91,6 +91,5 @@ TELEGRAM_BOT_TOKEN=xxx MINIAPP_URL=https://<домен>/miniapp/dashboard node s
 ### Домен Mini App
 
 Основной адрес — https://dhustle.vercel.app/miniapp/dashboard.
-Дополнительный домен dnevnik-nine.vercel.app остаётся привязанным к этому же проекту
-для зарегистрированных callback Google и Zernio и ранее отправленных ссылок.
-Не перенаправляйте OAuth-запросы между доменами.
+Google и Zernio используют этот же домен. Старые ссылки на страницы Mini App
+перенаправляются на основной адрес. Служебные пути API не перенаправляются.

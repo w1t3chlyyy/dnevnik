@@ -30,7 +30,7 @@ if (process.env.VERCEL_ENV === "production" && process.env.GOOGLE_CLIENT_ID) {
   const params = new URL(googleLoginUrl("build-check", ["drive"])).searchParams;
   const uri = params.get("redirect_uri");
   const id = params.get("client_id");
-  const expected = "https://dnevnik-nine.vercel.app/api/drive/oauth-callback";
+  const expected = "https://dhustle.vercel.app/api/drive/oauth-callback";
   const checks = {
     registeredClient: id.startsWith("525102280394-hbmivp"),
     callbackMatches: uri === expected,
