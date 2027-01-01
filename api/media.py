@@ -1,5 +1,4 @@
 """Private media worker for the Telegram webhook. No browser sessions or cookies."""
-import hashlib
 import hmac
 import json
 import os
@@ -79,11 +78,16 @@ def candidates(page,kind,site):
     parser=Meta()
     parser.feed(page)
     meta=parser.items
+    if site in ('threads','instagram') and re.search(
+            r'log in|sign in|войти|вход в|login',meta.get('og:title',''),re.I):
+        return
     types=[kind] if kind!='auto' else ['audio'] if site in ('vk','yandex','soundcloud') else ['video','image']
     for typ in types:
         for suffix in (':secure_url',':url',''):
             link=meta.get('og:'+typ+suffix)
             if link and allowed(link,CDNS[site]+SITES[site]):
+                if site in ('threads','instagram') and urlsplit(link).path.startswith('/rsrc.php/'):
+                    continue
                 yield link,typ,USER_AGENT
                 break
 
@@ -145,7 +149,7 @@ def resolve(url,site,kind):
     except Exception:
         choice=None
     if not choice:
-        if site in ('youtube','soundcloud'): raise ValueError('unavailable')
+        if site in ('youtube','soundcloud') and kind!='image': raise ValueError('unavailable')
         if not page: page,url=read(url,SITES[site],4500000)
         choice=next(candidates(page.decode('utf8','replace'),kind,site),None)
     if not choice: raise ValueError('unavailable')

@@ -19,3 +19,9 @@ class MediaTest(unittest.TestCase):
             html=f'<meta property="og:{kind}" content="{url}"/>'
             self.assertEqual(next(candidates(html,'auto',source))[0],url)
             self.assertEqual(list(candidates(html.replace(url,'http://localhost'),'auto',source)),[])
+
+    def test_login_page(self):
+        logo='<meta property="og:image" content="https://static.cdninstagram.com/rsrc.php/icon.webp">'
+        login='<meta property="og:title" content="Threads • Log in">'
+        for page in (logo,login+logo.replace('rsrc.php','content')):
+            self.assertEqual(list(candidates(page,'auto','threads')),[])
