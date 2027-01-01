@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Section from "@/components/Section";
 import { apiPost, apiGet } from "@/lib/apiClient";
 import { formats, names, draft } from "@/lib/promotion.mjs";
@@ -158,6 +158,7 @@ function Composer({ service: key, onSchedule }) {
       setProgress(null);
     }
   }
+  const awaitingLogin=useRef(false);
   const [configured, configure] = useState(key !== "threads");
   const refresh = () =>
     run(async () => {
@@ -177,7 +178,22 @@ function Composer({ service: key, onSchedule }) {
       account((await api("profile")).profile);
     });
   useEffect(() => {
-    if (!manual && key !== "telegram") refresh();
+    if (manual || key === "telegram") return;
+    refresh();
+    const tg=window.Telegram?.WebApp;
+    const resume=()=>{
+      if(!awaitingLogin.current || document.hidden)return;
+      awaitingLogin.current=false;
+      refresh();
+    };
+    document.addEventListener("visibilitychange",resume);
+    window.addEventListener("focus",resume);
+    tg?.onEvent?.("activated",resume);
+    return ()=>{
+      document.removeEventListener("visibilitychange",resume);
+      window.removeEventListener("focus",resume);
+      tg?.offEvent?.("activated",resume);
+    };
   }, []);
   const connect = () =>
     run(async () => {
@@ -186,8 +202,9 @@ function Composer({ service: key, onSchedule }) {
           ? await apiGet("/api/drive/connect-url?apps=youtube,youtubeUpload")
           : await apiPost("/api/integrations", { key, op: "connect" });
       if (!data.url) throw Error(data.error || "Подключение недоступно.");
+      awaitingLogin.current=true;
       open(data.url);
-      note("После подключения нажми «Проверить».");
+      note("Вернись сюда после входа, чтобы проверить подключение.");
     });
   async function submit() {
     if (!preview) {
@@ -375,7 +392,7 @@ function Composer({ service: key, onSchedule }) {
       </fieldset>
       {key === "threads" && !profile && (
         <p>
-          {configured ? "После авторизации Threads нажми «Проверить»." : "Ожидается активация приложения Meta."}
+          {configured ? "После входа вернись в Telegram. Профиль обновится автоматически." : "Ожидается активация приложения Meta."}
         </p>
       )}
       {preview && (

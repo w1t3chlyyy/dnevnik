@@ -64,3 +64,90 @@ test("reject ambiguous, disconnected or paid workspace", async () => {
     /Бесплатный/,
   );
 });
+
+import { threadsWorkspace } from "../lib/threadsWorkspace.mjs";
+const testEnv = {
+  TELEGRAM_BOT_TOKEN: "dummy",
+  ZERNIO_FREE_API_KEY: "workspace",
+};
+function fakeAPI({
+  cards = [],
+  accounts = [],
+  other = false,
+  login = "https://www.threads.com/oauth/authorize",
+  attached = false,
+} = {}) {
+  return async (url, options) => {
+    const u = new URL(url);
+    const externalId = u.searchParams.get("externalId");
+    assert.equal(options.headers.Authorization, "Bearer workspace");
+    const result = {
+      "/v2/billing/payment-methods": { data: cards },
+      "/v2/profiles": {
+        data: [{ id: "p", externalId: other ? "wrong" : externalId }],
+      },
+      "/v2/accounts": {
+        data: attached
+          ? [
+              {
+                id: "only",
+                username: "mine",
+                profileId: other ? "wrong" : "p",
+                isEnabled: true,
+                status: "connected",
+                platformStatus: "active",
+                platform: "threads",
+              },
+            ]
+          : accounts,
+      },
+      "/v2/connections": {
+        profileId: "p",
+        platform: "threads",
+        authUrl: login,
+      },
+    };
+    return Response.json(result[u.pathname]);
+  };
+}
+test("new connection goes directly to Threads and not a workspace signup", async () => {
+  const w = threadsWorkspace(5, testEnv, fakeAPI());
+  assert.equal(
+    (await w.connect()).url,
+    "https://www.threads.com/oauth/authorize",
+  );
+  await assert.rejects(
+    threadsWorkspace(
+      5,
+      testEnv,
+      fakeAPI({ login: "https://zernio.com/register" }),
+    ).connect(),
+    /threads_setup/,
+  );
+});
+test("no account onboarding with saved cards, two connections or other profile", async () => {
+  for (const opts of [
+    { cards: [{}] },
+    { accounts: [{}, {}] },
+    { other: true },
+  ]) {
+    await assert.rejects(
+      threadsWorkspace(5, testEnv, fakeAPI(opts)).connect(),
+      /free_limit|workspace/,
+    );
+  }
+});
+test("only the linked personal profile is visible", async () => {
+  assert.equal(
+    (await threadsWorkspace(5, testEnv, fakeAPI({ attached: true })).get())
+      .profile.label,
+    "@mine",
+  );
+  await assert.rejects(
+    threadsWorkspace(
+      5,
+      testEnv,
+      fakeAPI({ attached: true, other: true }),
+    ).get(),
+  );
+});
