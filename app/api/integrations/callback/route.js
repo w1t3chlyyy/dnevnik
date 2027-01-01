@@ -4,7 +4,7 @@ export async function GET(req) {
   let message =
     "Подключение не завершено. Вернитесь в Telegram и повторите попытку.";
   try {
-    await finish(p.get("state"), p.get("code"));
+    await finish(p.get("state"), p.get("code"),p.get("device_id"));
     message = "Подключено. Вернитесь в Telegram и обновите каталог.";
   } catch {}
   return new Response(

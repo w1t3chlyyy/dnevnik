@@ -76,6 +76,7 @@ export default function Studio() {
   return (
     <section className="studio">
       <Section title="Каталог" hint="Сервисы и приложения" />
+      <Link href="/miniapp/services/promotion" className="promote"><div><strong>Продвижение</strong><small>Посты, ветки и короткие видео</small></div><b>↗</b></Link>
       <Catalog />
       <h2>Помощники</h2>
       <div className="tiles">

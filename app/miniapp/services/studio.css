@@ -405,3 +405,7 @@ body:has(.studio) > div.fixed {
   text-decoration: none;
   color: white;
 }
+.studio .promote{display:flex;align-items:center;justify-content:space-between;margin:18px 0;padding:19px;border-radius:22px;background:radial-gradient(ellipse 85px 120px at 90% 70%,#90b7ff65,transparent),linear-gradient(117deg,#1649dc,#336eff);color:white}
+.studio .promote strong{font-size:19px}
+.studio .promote small{margin-top:6px;color:#e3ecff}
+.promote b{font:24px system-ui;background:white;color:#1649dc;border-radius:50%;width:40px;line-height:40px;text-align:center}

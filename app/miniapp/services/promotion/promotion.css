@@ -1,0 +1,130 @@
+.promo {
+  padding-bottom: 90px;
+}
+.promo .headline h1 {
+  font-size: 7.8cqw;
+}
+.promo .destinations {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 20px 0 12px;
+}
+.promo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 550;
+  padding: 11px;
+  border-radius: 16px;
+  transition: background 0.18s;
+}
+.promo .destinations button {
+  flex-direction: column;
+  background: #18191e;
+  border: 1px solid #27292e;
+  font-size: 14px;
+  padding: 14px 3px;
+}
+.promo .destinations button[aria-pressed="true"] {
+  border-color: #477eff;
+  background: #142752;
+}
+.promo .destinations img,
+.promo .destinations b {
+  position: static;
+  width: 32px;
+  height: 32px;
+  background: white;
+  padding: 5px;
+  border-radius: 10px;
+  object-fit: contain;
+  color: black;
+  line-height: 22px;
+  font-size: 20px;
+}
+.promo .destinations b span {
+  color: #f43b46;
+}
+.compose,
+.compose fieldset:not([hidden]),
+.compose label,
+.review {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+.compose {
+  padding: 16px;
+  border-radius: 24px;
+  background: #131419;
+  overflow-wrap: anywhere;
+}
+.compose .account {
+  display: grid;
+  gap: 9px;
+}
+.compose .account div,
+.compose .modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.compose .account button,
+.compose .modes button {
+  font-size: 13px;
+  padding: 9px 12px;
+  background: #24272f;
+}
+.compose .modes button[aria-pressed="true"],
+.compose .primary {
+  background: #306aff;
+  color: white;
+}
+.compose .primary {
+  min-height: 52px;
+}
+.compose label {
+  font-size: 14px;
+  gap: 7px;
+  color: #bdc2ce;
+}
+.promo .compose :is(input, textarea, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #303139;
+  border-radius: 13px;
+  font: 16px system-ui;
+  background: #090a0e;
+  color: white;
+}
+.promo .compose textarea {
+  height: auto;
+  min-height: 116px;
+}
+.compose [role="status"] {
+  font-size: 14px;
+  color: #a7c4ff;
+  white-space: pre-line;
+}
+.compose [role="status"]:empty {
+  display: none;
+}
+.compose button:disabled {
+  opacity: 0.6;
+}
+.compose article {
+  padding: 14px;
+  background: #20232b;
+  border-radius: 12px;
+  white-space: pre-wrap;
+}
+.compose article:empty {
+  display: none;
+}
+.compose progress {
+  width: 100%;
+}
