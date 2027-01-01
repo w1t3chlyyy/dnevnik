@@ -46,13 +46,8 @@ export default function GooglePanel({ children }) {
     select(allowed ? k : "");
     modal.current.showModal();
     if (k && !allowed) {
-      const selected = [
-        ...new Set(
-          [...(account.granted || []), k].map((id) =>
-            apps[id][3] ? "drive" : id,
-          ),
-        ),
-      ];
+      // Google merges existing grants for the same account. Never copy them to a new account.
+      const selected = [apps[k][3] ? "drive" : k];
       setPick(selected);
       return run(() =>
         apiGet("/api/drive/connect-url?apps=" + selected.join(",")),
@@ -158,7 +153,7 @@ export default function GooglePanel({ children }) {
                 удалять письма он не сможет.
               </p>
               {account.connected && (
-                <p>Новый выбор заменит текущее подключение Google.</p>
+                <p>При выборе другого аккаунта он заменит текущий. Google может сохранить ранее выданные этому приложению права. Отозвать их можно в настройках Google.</p>
               )}
               <button
                 className="action"
