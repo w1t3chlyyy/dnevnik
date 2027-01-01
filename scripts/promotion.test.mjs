@@ -128,3 +128,33 @@ test("YouTube upload requires opt-in; video defaults private", () => {
   assert.equal(d.privacy, "private");
   assert.throws(() => draft({ key: "rutube", mode: "short" }));
 });
+
+import { scheduledTime, youtubeStatus, deliver } from "../lib/promotion.mjs";
+test("scheduled delivery rejects past times, unsupported providers and changing recipients", async () => {
+  const now = Date.now(),
+    publishAt = new Date(now + 3600000).toISOString();
+  assert.equal(scheduledTime({ key: "threads", publishAt }, now), publishAt);
+  assert.throws(() =>
+    scheduledTime({ key: "telegram", publishAt }, now + 3600000),
+  );
+  assert.throws(() => scheduledTime({ key: "vk", publishAt }, now));
+  assert.deepEqual(youtubeStatus({ privacy: "public", publishAt }), {
+    publishAt,
+    privacyStatus: "private",
+  });
+  let sent = 0;
+  const channel = async () => ({
+    profile: { id: "-12345", label: "Test" },
+    api: { sendMessage: async () => ({ message_id: ++sent }) },
+  });
+  const d = draft({
+    key: "telegram",
+    mode: "post",
+    target: "-12345",
+    text: "example",
+  });
+  await assert.rejects(deliver(1, d, "-67890", null, channel));
+  assert.equal(sent, 0);
+  await deliver(1, d, "-12345", null, channel);
+  assert.equal(sent, 1);
+});

@@ -128,3 +128,29 @@
 .compose progress {
   width: 100%;
 }
+.scheduled > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.promo .scheduled h2 {
+  margin: 12px 0;
+  font-size: 22px;
+}
+.scheduled article {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #292d37;
+  border-radius: 20px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+  background: #131419;
+}
+.scheduled time {
+  color: #8fafff;
+}
+.scheduled button {
+  background: #252a35;
+}

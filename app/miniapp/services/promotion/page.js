@@ -43,7 +43,10 @@ async function transfer(key, url, file, setProgress) {
         return fail();
       resolve(
         key === "youtube"
-          ? "Видео загружено. Видимость — " +
+          ? data.status?.publishAt
+            ? "Запланировано в YouTube Studio · " +
+              new Date(data.status.publishAt).toLocaleString("ru-RU")
+            : "Видео загружено. Видимость — " +
               (data.status?.privacyStatus === "public"
                 ? "публичное"
                 : "проверь в YouTube Studio")
@@ -61,6 +64,7 @@ async function transfer(key, url, file, setProgress) {
   });
 }
 export default function Promotion() {
+  const [revision, revise] = useState(0);
   const [key, select] = useState("telegram");
   useEffect(() => {
     const k = new URLSearchParams(location.search).get("service");
@@ -87,11 +91,16 @@ export default function Promotion() {
           </button>
         ))}
       </div>
-      <Composer key={key} service={key} />
+      <Composer
+        key={key}
+        service={key}
+        onSchedule={() => revise((x) => x + 1)}
+      />
+      <Queue revision={revision} />
     </section>
   );
 }
-function Composer({ service: key }) {
+function Composer({ service: key, onSchedule }) {
   const [profile, account] = useState(null),
     [busy, wait] = useState(false),
     [msg, note] = useState(""),
@@ -123,7 +132,16 @@ function Composer({ service: key }) {
     setPreview(null);
   };
   const api = async (op, nonce) => {
-    const data = await apiPost("/api/promotion", { op, input, nonce });
+    const data = await apiPost("/api/promotion", {
+      op,
+      input: {
+        ...input,
+        publishAt: input.publishAt
+          ? new Date(input.publishAt).toISOString()
+          : null,
+      },
+      nonce,
+    });
     if (data.error) throw Error(data.error);
     return data;
   };
@@ -139,15 +157,19 @@ function Composer({ service: key }) {
       setProgress(null);
     }
   }
-  const [configured,configure]=useState(true);
+  const [configured, configure] = useState(true);
   const refresh = () =>
     run(async () => {
       account(null);
-      if(["threads","vk"].includes(key)){
-        const info=await apiGet("/api/integrations");
-        if(info.enabled&&!info.enabled.includes(key)){
+      if (["threads", "vk"].includes(key)) {
+        const info = await apiGet("/api/integrations");
+        if (info.enabled && !info.enabled.includes(key)) {
           configure(false);
-          throw Error("Для прямой публикации владелец приложения должен настроить "+(key==="vk"?"VK ID":"Threads OAuth в Meta")+". Пока можно скопировать текст.");
+          throw Error(
+            "Для прямой публикации владелец приложения должен настроить " +
+              (key === "vk" ? "VK ID" : "Threads OAuth в Meta") +
+              ". Пока можно скопировать текст.",
+          );
         }
       }
       account((await api("profile")).profile);
@@ -186,6 +208,7 @@ function Composer({ service: key }) {
       note("Файл ещё обрабатывается. Продолжи проверку через минуту.");
       return;
     }
+    if (input.publishAt && !upload) onSchedule();
     setPreview(null);
     note(
       res.upload
@@ -269,16 +292,18 @@ function Composer({ service: key }) {
                 onChange={(e) => setFile(e.target.files[0])}
               />
             </label>
-            <label>
-              Видимость
-              <select
-                value={input.privacy}
-                onChange={(e) => update("privacy", e.target.value)}
-              >
-                <option value="private">Только я</option>
-                <option value="public">Публично</option>
-              </select>
-            </label>
+            {!input.publishAt && (
+              <label>
+                Видимость
+                <select
+                  value={input.privacy}
+                  onChange={(e) => update("privacy", e.target.value)}
+                >
+                  <option value="private">Только я</option>
+                  <option value="public">Публично</option>
+                </select>
+              </label>
+            )}
           </>
         )}
         {mode === "short" && (
@@ -318,6 +343,32 @@ function Composer({ service: key }) {
             {field("tags", "Хештеги", "#новости #видео")}
           </>
         )}
+        {!manual && configured && key !== "vk" && (
+          <>
+            <label>
+              Автопубликация · местное время
+              <input
+                type="datetime-local"
+                value={input.publishAt || ""}
+                onChange={(e) => update("publishAt", e.target.value)}
+              />
+            </label>
+            {input.publishAt ? (
+              <>
+                <p>
+                  {key === "youtube"
+                    ? "Загрузи видео сейчас. YouTube откроет публичный доступ в заданное время. Менять дату и отменять публикацию можно в YouTube Studio."
+                    : "Можно закрыть приложение после подтверждения. Очередь проверяется каждую минуту."}
+                </p>
+                <button onClick={() => update("publishAt", "")}>
+                  Убрать дату
+                </button>
+              </>
+            ) : (
+              <p>Оставь пустым для отправки сразу.</p>
+            )}
+          </>
+        )}
       </fieldset>
       {preview && (
         <div className="review">
@@ -325,10 +376,20 @@ function Composer({ service: key }) {
             {names[key]} · {formats[key][mode]}
           </small>
           <strong>{preview.profile.label}</strong>
+          {input.publishAt && (
+            <strong>
+              {new Date(input.publishAt).toLocaleString("ru-RU")} ·{" "}
+              {Intl.DateTimeFormat().resolvedOptions().timeZone}
+            </strong>
+          )}
           {upload && (
             <p>
               {file.name} ·{" "}
-              {input.privacy === "public" ? "Публично" : "Только я"}
+              {input.publishAt
+                ? "Публично по расписанию"
+                : input.privacy === "public"
+                  ? "Публично"
+                  : "Только я"}
             </p>
           )}
           <h3>{input.title}</h3>
@@ -391,11 +452,15 @@ function Composer({ service: key }) {
             : preview
               ? preview.processing
                 ? "Продолжить публикацию"
-                : key === "telegram"
-                  ? "Отправить"
-                  : upload
-                    ? "Загрузить видео"
-                    : "Опубликовать"
+                : input.publishAt
+                  ? upload
+                    ? "Загрузить и запланировать"
+                    : "Запланировать"
+                  : key === "telegram"
+                    ? "Отправить"
+                    : upload
+                      ? "Загрузить видео"
+                      : "Опубликовать"
               : "Предпросмотр"}
         </button>
       )}
@@ -416,5 +481,80 @@ function Composer({ service: key }) {
         </button>
       )}
     </div>
+  );
+}
+
+const statuses = {
+  pending: "В очереди",
+  running: "Отправляется",
+  published: "Опубликовано",
+  cancelled: "Отменено",
+  failed: "Ошибка",
+  unknown: "Нужна проверка",
+};
+function Queue({ revision }) {
+  const [jobs, setJobs] = useState([]),
+    [message, note] = useState("");
+  async function refresh() {
+    try {
+      const data = await apiPost("/api/promotion", { op: "queue" });
+      if (data.error) throw Error(data.error);
+      setJobs(data.jobs);
+      note("");
+    } catch (e) {
+      note(e.message);
+    }
+  }
+  useEffect(() => {
+    refresh();
+  }, [revision]);
+  useEffect(() => {
+    if (!jobs.some((j) => ["pending", "running"].includes(j.status))) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [jobs]);
+  async function cancel(id) {
+    try {
+      const res = await apiPost("/api/promotion", {
+        op: "cancel",
+        input: { id },
+      });
+      await refresh();
+      if (res.error) note(res.error);
+    } catch {
+      note("Проверь статус отправки.");
+    }
+  }
+  return (
+    <section className="scheduled">
+      <div>
+        <h2>Очередь</h2>
+        <button onClick={refresh} aria-label="Обновить очередь">
+          <RefreshCw size={18} />
+        </button>
+      </div>
+      {message && <p role="status">{message}</p>}
+      {!jobs.length && !message && (
+        <small>
+          Здесь появятся запланированные посты. Расписание YouTube хранится в
+          YouTube Studio.
+        </small>
+      )}
+      {jobs.map((j) => (
+        <article key={j.id}>
+          <small>
+            {names[j.platform]} · {statuses[j.status]}
+          </small>
+          <strong>{j.destination}</strong>
+          <time>{new Date(j.scheduled_at).toLocaleString("ru-RU")}</time>
+          {j.result && <p>{j.result}</p>}
+          {j.status === "pending" && (
+            <button onClick={() => cancel(j.id)}>Отменить отправку</button>
+          )}
+        </article>
+      ))}
+    </section>
   );
 }

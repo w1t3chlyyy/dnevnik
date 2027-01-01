@@ -1,15 +1,15 @@
-import { Api } from "grammy";
+import { backgroundChannel } from "@/lib/promotionChannel";
 import { createHash, randomUUID } from "node:crypto";
 import { verifyInitData } from "@/lib/verifyTelegram";
 import { supabaseAdmin as db } from "@/lib/supabase";
 import { getOAuthClient } from "@/lib/googleDrive";
-import { social } from "@/lib/connections";
+
 import { vkVideo } from "@/lib/connections";
 import {
   draft,
-  telegramTarget,
-  publishSocial,
-  finishInstagram,
+  scheduledTime,
+  youtubeStatus,
+  deliver,
   check,
 } from "@/lib/promotion.mjs";
 export const maxDuration = 60;
@@ -56,7 +56,7 @@ async function youtube(uid) {
           },
           body: JSON.stringify({
             snippet: { title: d.title, description: d.text, categoryId: "22" },
-            status: { privacyStatus: d.privacy },
+            status: youtubeStatus(d),
           }),
           redirect: "error",
         },
@@ -73,11 +73,7 @@ async function youtube(uid) {
 async function channel(uid, k, target) {
   if (k === "youtube") return youtube(uid);
   if (k === "vk") return vkVideo(uid);
-  if (k === "telegram") {
-    const api = new Api(process.env.TELEGRAM_BOT_TOKEN);
-    return { api, profile: await telegramTarget(api, uid, target) };
-  }
-  return social(uid, k);
+  return backgroundChannel(uid, k, target);
 }
 export async function POST(req) {
   try {
@@ -95,23 +91,48 @@ export async function POST(req) {
       const { profile } = await channel(uid, input.key);
       return json({ profile });
     }
-    const d = draft(input);
+    const queue = () => db.from("promotion_queue");
+    if (op === "queue") {
+      const { data, error } = await queue()
+        .select("id,platform,scheduled_at,destination,status,result")
+        .eq("owner_id", uid)
+        .order("scheduled_at", { ascending: false })
+        .limit(100);
+      check(!error, "Не удалось загрузить очередь.");
+      return json({ jobs: data });
+    }
+    if (op === "cancel") {
+      const { data } = await queue()
+        .update({
+          status: "cancelled",
+          payload: null,
+          ticket: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("owner_id", uid)
+        .eq("id", input.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      check(data, "Отмена недоступна. Обнови очередь.");
+      return json({ message: "Отменено" });
+    }
+    const d = { ...draft(input), publishAt: scheduledTime(input) };
     const path = "promotion:" + uid;
     async function store(profile, container) {
       const nonce = randomUUID();
-      const { error } = await db
-        .from("bot_sessions")
-        .upsert({
-          key: path,
-          data: {
-            nonce,
-            hash: hash(d),
-            profile: profile.id,
-            until: Date.now() + 600000,
-            container,
-          },
-          updated_at: new Date().toISOString(),
-        });
+      const { error } = await db.from("bot_sessions").upsert({
+        key: path,
+        data: {
+          nonce,
+          hash: hash(d),
+          profile: profile.id,
+          destination: profile.label,
+          until: Date.now() + 600000,
+          container,
+        },
+        updated_at: new Date().toISOString(),
+      });
       if (error) throw Error("storage");
       return json({ nonce, profile, processing: !!container });
     }
@@ -134,27 +155,31 @@ export async function POST(req) {
       saved && saved.until > Date.now(),
       "Предпросмотр устарел. Проверь статус и создай новый.",
     );
-    const { api, profile, call, upload } = await channel(uid, d.key, d.target);
-    check(
-      profile.id === saved.profile,
-      "Аккаунт изменился. Проверь получателя.",
-    );
-    if (upload) return json(await upload(d));
-    if (api) {
-      const id = Number(profile.id);
-      const result = d.media
-        ? await api[d.image ? "sendPhoto" : "sendVideo"](id, d.media, {
-            caption: d.text,
-          })
-        : await api.sendMessage(id, d.text);
-      return json({
-        message: "Отправлено в " + profile.label + " · №" + result.message_id,
+    if (d.publishAt && d.key !== "youtube") {
+      const { error } = await queue().insert({
+        owner_id: uid,
+        platform: d.key,
+        destination: saved.destination,
+        profile_id: saved.profile,
+        payload: d,
+        scheduled_at: d.publishAt,
+        due_at: d.publishAt,
       });
+      check(!error, "Очередь недоступна. Проверь список перед повтором.");
+      return json({ message: "Добавлено в очередь" });
     }
-    const result = saved.container
-      ? await finishInstagram(saved.container, profile, call)
-      : await publishSocial(d, profile, call);
-    if (result.container) return store(profile, result.container);
+    const result = await deliver(
+      uid,
+      d,
+      saved.profile,
+      saved.container,
+      channel,
+    );
+    if (result.container)
+      return store(
+        { id: saved.profile, label: saved.destination },
+        result.container,
+      );
     return json(result);
   } catch (e) {
     const msg = e.message || "";
