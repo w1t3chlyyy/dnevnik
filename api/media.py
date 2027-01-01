@@ -8,6 +8,7 @@ import re
 import time
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler
+from urllib.error import HTTPError
 from urllib.parse import urlsplit, urljoin
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 from uuid import uuid4
@@ -108,24 +109,54 @@ def extract(url,site,kind):
         info=next(iter(info['entries']),None)
     if not info or info.get('is_live') or info.get('availability') in ('premium_only','subscriber_only','needs_auth','private'):
         return
+    return formats(info.get('formats') or [],site,kind)
+
+def formats(rows,site,kind):
     audio=kind=='audio' or site=='soundcloud'
-    fallback=None
-    for f in reversed(info.get('formats') or []):
-        if f.get('has_drm') or f.get('protocol')!='https' or (f.get('filesize') or 0)>LIMIT:
+    options,video_only,audio_only=[],[],[]
+    oversized=False
+    for f in reversed(rows):
+        if f.get('has_drm') or f.get('protocol')!='https' or not allowed(f.get('url',''),CDNS[site]+SITES[site]):
             continue
         if site=='soundcloud' and f.get('format_id')!='download':
             continue
-        if audio and site!='soundcloud' and f.get('vcodec')!='none':
-            if (not fallback and f.get('ext')=='mp4' and f.get('acodec')!='none'
-                    and allowed(f['url'],CDNS[site]+SITES[site])):
-                fallback=f['url'],'video',(f.get('http_headers') or {}).get('User-Agent',USER_AGENT)
+        size=f.get('filesize') or 0
+        if size>LIMIT:
+            oversized=True
             continue
-        if not audio and ('none' in (f.get('vcodec'),f.get('acodec')) or f.get('ext')!='mp4'):
-            continue
-        if allowed(f['url'],CDNS[site]+SITES[site]):
-            return f['url'],'audio' if audio else 'video',(f.get('http_headers') or {}).get('User-Agent',USER_AGENT)
+        src=(f['url'],(f.get('http_headers') or {}).get('User-Agent',USER_AGENT),size)
+        if f.get('vcodec')=='none' or site=='soundcloud':
+            if audio: options.append(('audio',src))
+            elif f.get('ext')=='m4a': audio_only.append(src)
+        elif f.get('ext')=='mp4':
+            if f.get('acodec')=='none':
+                if not audio and (f.get('vcodec') or '').startswith('avc'):
+                    video_only.append(src)
+            else:
+                options.append(('video',src))
+    if audio:
+        options.sort(key=lambda item:item[0]!='audio')
+    elif audio_only:
+        for video in video_only:
+            sound=next((a for a in audio_only if a[2]+video[2]<=LIMIT),None)
+            if sound: options.append(('pair',video,sound))
+            else: oversized=True
+    if not options and oversized: raise OverflowError()
+    return options
 
-    return fallback
+def merge(video,audio):
+    from imageio_ffmpeg import get_ffmpeg_exe
+    with tempfile.TemporaryDirectory() as folder:
+        args=[get_ffmpeg_exe(),'-nostdin','-v','error']
+        for name,content in [('video',video),('audio',audio)]:
+            path=os.path.join(folder,name)
+            with open(path,'wb') as stream: stream.write(content)
+            args.extend(['-protocol_whitelist','file','-f','mov','-i',path])
+        out=os.path.join(folder,'clip.mp4')
+        subprocess.run(args+['-map','0:v:0','-map','1:a:0','-c','copy','-map_metadata','-1',
+                             '-movflags','+faststart',out],timeout=8,check=True,stderr=subprocess.DEVNULL)
+        if os.path.getsize(out)>LIMIT: raise OverflowError()
+        with open(out,'rb') as stream: return stream.read()
 
 class Silent:
     def debug(self,*args): pass
@@ -146,29 +177,53 @@ def extension(data,kind):
         return 'mp4' if kind=='video' else 'm4a'
     raise ValueError('format')
 
-def resolve(url,site,kind):
+def resolve(url,site,kind,mp3=False):
+    if site=='pinterest' and allowed(url,('i.pinimg.com','v.pinimg.com')):
+        typ='video' if urlsplit(url).hostname=='v.pinimg.com' else 'image'
+        if kind not in ('auto',typ) and not (kind=='audio' and typ=='video'):
+            raise ValueError('format')
+        data,_=read(url,CDNS[site],LIMIT)
+        ext=extension(data,typ)
+        return (to_mp3(data,ext),'mp3') if kind=='audio' else (data,ext)
     if not allowed(url,SITES[site]) or kind not in ('image','video','audio','auto'):
         raise ValueError('source')
     page=None
     if urlsplit(url).hostname in ('pin.it','vm.tiktok.com','vt.tiktok.com','on.soundcloud.com'):
         page,url=read(url,SITES[site],4500000)
     try:
-        choice=extract(url,site,kind)
+        choices=extract(url,site,kind) or []
+    except OverflowError:
+        raise
     except Exception:
-        choice=None
-    if not choice:
+        choices=[]
+    if not choices:
         if site in ('youtube','soundcloud') and kind!='image': raise ValueError('unavailable')
         if not page: page,url=read(url,SITES[site],4500000)
-        choice=next(candidates(page.decode('utf8','replace'),kind,site),None)
-    if not choice and kind=='audio' and site in ('instagram','threads','tiktok','pinterest'):
-        choice=next(candidates(page.decode('utf8','replace'),'video',site),None)
-    if not choice: raise ValueError('unavailable')
-    source,typ,agent=choice
-    content,_=read(source,CDNS[site]+SITES[site],LIMIT,agent)
-    ext=extension(content,typ)
-    if kind=='audio' and (typ=='video' or ext=='webm'):
-        return to_mp3(content,ext),'mp3'
-    return content,ext
+        html=page.decode('utf8','replace')
+        links=list(candidates(html,kind,site))
+        if not links and kind=='audio' and site in ('instagram','threads','tiktok','pinterest'):
+            links=list(candidates(html,'video',site))
+        if links and links[0][1]=='video':
+            links=[x for x in links if x[1]=='video']
+        choices=[(typ,(src,agent,0)) for src,typ,agent in links]
+    domains=CDNS[site]+SITES[site]
+    error=ValueError('unavailable')
+    started=time.monotonic()
+    for typ,src,*extra in choices[:3]:
+        if time.monotonic()-started>14: break
+        try:
+            content,_=read(src[0],domains,LIMIT,src[1])
+            if typ=='pair':
+                sound=extra[0]
+                audio,_=read(sound[0],domains,LIMIT-len(content),sound[1])
+                return merge(content,audio),'mp4'
+            ext=extension(content,typ)
+            if kind=='audio' and (typ=='video' or ext=='webm' or (mp3 and ext!='mp3')):
+                return to_mp3(content,ext),'mp3'
+            return content,ext
+        except (OverflowError,ValueError,OSError,subprocess.SubprocessError) as failure:
+            if not isinstance(error,OverflowError): error=failure
+    raise error
 
 def to_mp3(content,ext):
     from imageio_ffmpeg import get_ffmpeg_exe
@@ -177,7 +232,7 @@ def to_mp3(content,ext):
         src.flush()
         result=subprocess.run([
             get_ffmpeg_exe(),'-nostdin','-v','error','-protocol_whitelist','file',
-            '-f','mov' if ext=='mp4' else 'matroska','-i',src.name,
+            '-f',{'mp4':'mov','m4a':'mov','webm':'matroska'}.get(ext,ext),'-i',src.name,
             '-map','0:a:0','-map_metadata','-1','-ac','2','-b:a','160k',
             '-fs',str(LIMIT+1),'-f','mp3','pipe:1'],
             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=12,check=True)
@@ -185,17 +240,23 @@ def to_mp3(content,ext):
     if extension(result.stdout,'audio')!='mp3': raise ValueError('audio')
     return result.stdout
 
-def send(token,uid,data,ext):
+def send(token,uid,data,ext,document=False):
     boundary=uuid4().hex
-    field='audio' if ext in ('mp3','m4a') else 'video' if ext=='mp4' else 'document'
+    field='document' if document else 'audio' if ext in ('mp3','m4a') else 'video' if ext=='mp4' else 'document'
     method='send'+field.title()
     prefix=(f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{uid}\r\n'
             f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="media.{ext}"\r\n'
             'Content-Type: application/octet-stream\r\n\r\n').encode()
     body=prefix+data+f'\r\n--{boundary}--\r\n'.encode()
     req=Request('https://api.telegram.org/bot'+token+'/'+method,data=body,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
-    with build_opener(NoRedirect).open(req,timeout=16) as res:
-        if not json.load(res).get('ok'): raise ValueError('telegram')
+    try:
+        with build_opener(NoRedirect).open(req,timeout=16) as res:
+            if not json.load(res).get('ok'): raise ValueError('telegram')
+    except HTTPError as exc:
+        if exc.code!=400 or field=='document': raise
+        description=json.load(exc).get('description','').lower()
+        if not any(word in description for word in ('video','audio','media','file type')): raise
+        return send(token,uid,data,ext,document=True)
 
 class handler(BaseHTTPRequestHandler):
     def reply(self,status,result):
@@ -217,9 +278,13 @@ class handler(BaseHTTPRequestHandler):
         try:
             payload=json.loads(raw)
             if abs(time.time()-payload['timestamp'])>45 or not str(payload['uid']).isdigit():return self.reply(403,'expired')
-            data,ext=resolve(payload['url'],payload['site'],payload['kind'])
+            data,ext=resolve(payload['url'],payload['site'],payload['kind'],payload.get('mp3',False))
         except OverflowError: return self.reply(200,'size')
-        except Exception: return self.reply(200,'unavailable')
+        except TimeoutError: return self.reply(200,'timeout')
+        except subprocess.SubprocessError: return self.reply(200,'conversion')
+        except Exception as exc:
+            status={401:'restricted',403:'restricted',404:'missing',429:'rate'}.get(getattr(exc,'code',None),'unavailable')
+            return self.reply(200,status)
         try:
             send(token,payload['uid'],data,ext)
         except Exception:return self.reply(200,'telegram')

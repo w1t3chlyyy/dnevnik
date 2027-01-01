@@ -103,3 +103,10 @@ test("diagnostics distinguish empty views from missing permissions", async () =>
   assert.match(report, /нет доступных приложению файлов/);
   assert.match(report, /в основном списке/);
 });
+test("download in reply to a shared URL and respect explicit format", () => {
+  const reply = {caption: "Смотри https://pin.it/test"};
+  assert.equal(mediaIntent("скачай mp3",reply).mp3,true);
+  assert.equal(mediaIntent("видео",reply).kind,"video");
+  assert.equal(mediaIntent("как тебе?",reply),null);
+  assert.equal(mediaIntent("скачай https://youtu.be/a",reply).site,"youtube");
+});

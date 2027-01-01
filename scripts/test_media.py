@@ -47,3 +47,41 @@ class MediaTest(unittest.TestCase):
                 self.assertTrue(req.full_url.endswith('/'+method))
                 self.assertIn(b'file-content',req.data)
                 self.assertIn(b'\r\n123\r\n',req.data)
+
+    def test_pair(self):
+        from api.media import formats,merge
+        from imageio_ffmpeg import get_ffmpeg_exe
+        import subprocess
+        def clip(source,codec):
+            return subprocess.check_output([get_ffmpeg_exe(),'-v','error','-f','lavfi','-i',
+                source,'-t','1','-c',codec,'-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1'])
+        video=clip('color=size=160x90','libx264')
+        audio=clip('sine=frequency=400','aac')
+        base=dict(protocol='https',url='https://cdn.googlevideo.com/a')
+        rows=[dict(base,ext='mp4',vcodec='avc1',acodec='none'),dict(base,ext='m4a',vcodec='none')]
+        self.assertEqual(formats(rows,'youtube','video')[0][0],'pair')
+        rows[1]['has_drm']=True
+        self.assertEqual(formats(rows,'youtube','video'),[])
+        merged=merge(video,audio)
+        self.assertIn(b'soun',merged)
+        self.assertIn(b'vide',merged)
+
+    def test_alternate(self):
+        from api.media import resolve
+        from unittest.mock import patch
+        opts=[('video',('https://cdn.pinimg.com/'+x,'ua',0)) for x in ('a','b')]
+        with patch('api.media.extract',return_value=opts), patch('api.media.read',
+            side_effect=[OverflowError(),(b'0000ftyp','')]) as get:
+            self.assertEqual(resolve('https://pinterest.com/pin/123','pinterest','video')[1],'mp4')
+            self.assertEqual(get.call_count,2)
+
+    def test_telegram_format_rejection(self):
+        from urllib.error import HTTPError
+        from unittest.mock import patch
+        from io import BytesIO
+        from api.media import send
+        with patch('api.media.build_opener') as opener:
+            op=opener.return_value.open
+            op.side_effect=[HTTPError('',400,'',{},BytesIO(b'{"description":"Bad Request: VIDEO_CONTENT_TYPE_INVALID"}')),BytesIO(b'{"ok":true}')]
+            send('test',123,b'content','mp4')
+            self.assertTrue(op.call_args.args[0].full_url.endswith('/sendDocument'))
