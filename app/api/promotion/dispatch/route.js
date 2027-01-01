@@ -1,6 +1,7 @@
 import { supabaseAdmin as db } from "@/lib/supabase";
-import { deliver } from "@/lib/promotion.mjs";
-import { backgroundChannel } from "@/lib/promotionChannel";
+import { names } from "@/lib/promotion.mjs";
+import { sendJob } from "@/lib/videoDelivery";
+import { Api } from "grammy";
 export const maxDuration = 60;
 export async function POST(req) {
   const { id, ticket } = (await req.json().catch(() => ({}))) || {};
@@ -26,13 +27,7 @@ export async function POST(req) {
   if (!job) return new Response(null, { status: 403 });
   let patch;
   try {
-    const result = await deliver(
-      job.owner_id,
-      job.payload,
-      job.profile_id,
-      job.container,
-      backgroundChannel,
-    );
+    const result = await sendJob(job);
     patch = result.container
       ? {
           status: "pending",
@@ -54,5 +49,19 @@ export async function POST(req) {
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("status", "running");
+  if (!error && job.chat_source && patch.status !== "pending") {
+    await new Api(process.env.TELEGRAM_BOT_TOKEN)
+      .sendMessage(
+        Number(job.owner_id),
+        names[job.platform] + " · " + job.destination + "\n" + patch.result,
+        {
+          reply_parameters: {
+            message_id: Number(job.chat_source),
+            allow_sending_without_reply: true,
+          },
+        },
+      )
+      .catch(() => {});
+  }
   return new Response(null, { status: error ? 500 : 204 });
 }

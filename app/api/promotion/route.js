@@ -1,14 +1,14 @@
-import { backgroundChannel } from "@/lib/promotionChannel";
+import { channel } from "@/lib/publishChannel";
 import { createHash, randomUUID } from "node:crypto";
 import { verifyInitData } from "@/lib/verifyTelegram";
 import { supabaseAdmin as db } from "@/lib/supabase";
-import { getOAuthClient } from "@/lib/googleDrive";
 
-import { vkVideo } from "@/lib/connections";
+
+
 import {
   draft,
   scheduledTime,
-  youtubeStatus,
+
   deliver,
   check,
 } from "@/lib/promotion.mjs";
@@ -17,64 +17,6 @@ const hash = (d) =>
   createHash("sha256").update(JSON.stringify(d)).digest("hex");
 const json = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
-async function youtube(uid) {
-  const { data } = await db
-    .from("users")
-    .select("google_refresh_token")
-    .eq("telegram_id", uid)
-    .single();
-  if (!data?.google_refresh_token) throw Error("missing");
-  const auth = getOAuthClient(data);
-  const { token } = await auth.getAccessToken();
-  const info = await auth.getTokenInfo(token);
-  if (!info.scopes.includes("https://www.googleapis.com/auth/youtube.upload"))
-    throw Error("missing");
-  const headers = { Authorization: "Bearer " + token };
-  const channels = await fetch(
-    "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
-    { headers, cache: "no-store" },
-  ).then((r) => r.json());
-  const channel = channels.items?.[0];
-  check(
-    channel,
-    "Выбери Google-аккаунт с каналом YouTube и разреши чтение и загрузку.",
-  );
-  return {
-    profile: {
-      id: channel.id,
-      label: channel.snippet.title + " · " + channel.id,
-    },
-    async upload(d) {
-      const res = await fetch(
-        "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
-        {
-          method: "POST",
-          headers: {
-            ...headers,
-            "content-type": "application/json",
-            "X-Upload-Content-Type": "video/mp4",
-          },
-          body: JSON.stringify({
-            snippet: { title: d.title, description: d.text, categoryId: "22" },
-            status: youtubeStatus(d),
-          }),
-          redirect: "error",
-        },
-      );
-      const url = res.headers.get("location");
-      check(
-        res.ok && url && new URL(url).origin === "https://www.googleapis.com",
-        "YouTube не открыл загрузку. Проверь квоту и разрешения.",
-      );
-      return { upload: url };
-    },
-  };
-}
-async function channel(uid, k, target) {
-  if (k === "youtube") return youtube(uid);
-  if (k === "vk") return vkVideo(uid);
-  return backgroundChannel(uid, k, target);
-}
 export async function POST(req) {
   try {
     const init = req.headers.get("x-telegram-init-data");
