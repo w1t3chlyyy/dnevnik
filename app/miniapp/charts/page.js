@@ -129,7 +129,7 @@ export default function ChartsPage() {
 
   return (
     <div className="space-y-5">
-      <Section title="Динамика" hint={mode==="daily"?"Выполнение по дням":"Прогресс по целям"} image="bars" back="dashboard" links={[["summary","Итоги периода"],["goals","Мои цели"]]} />
+      <Section image="charts" title="Динамика" hint={mode==="daily"?"Выполнение по дням":"Прогресс по целям"} back="dashboard" links={[["summary","Итоги периода"],["goals","Мои цели"]]} />
 
       <div className="flex gap-2 rise-in" style={{ animationDelay: "40ms" }}>
         <button

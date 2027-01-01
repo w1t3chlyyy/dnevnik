@@ -20,7 +20,7 @@ export default function ContactsPage() {
   const matches=contacts.filter(c=>(c.telegram_username+" "+(c.label||"")).toLowerCase().includes(query.trim().replace(/^@/,"").toLowerCase()));
   return (
     <div className="space-y-5">
-      <Section title="Контакты" hint={loading?"Записная книжка":"Всего · "+contacts.length} image="" back="services" links={[]} />
+      <Section image="contacts" title="Контакты" hint={loading?"Записная книжка":"Всего · "+contacts.length} back="services" links={[]} />
 
       <input className="searchbox" type="search" placeholder="Имя или @username" value={query} onChange={e=>setQuery(e.target.value)}/>
       <div className="space-y-2.5 book">

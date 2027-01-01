@@ -371,3 +371,15 @@ main .space-y-5 > * + * {
 .focus img,.meal img,.headline img{filter:none}
 .home .meal img{width:30%;top:3%;right:4%}
 .home .focus img{width:44%;right:3%;top:2%}
+.section-head { container-type: inline-size; }
+.headline:has(img) > div { min-width: 0; overflow-wrap: anywhere; }
+.headline:has(img) h1 { font-size: min(8.4cqw, 36px); }
+.promo .headline:has(img) h1 { font-size: min(7.4cqw, 32px); }
+.headline img { max-width: 116px; }
+@media (prefers-reduced-motion: no-preference) {
+  .headline img { animation: art-arrive .52s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes art-arrive {
+    from { opacity: 0; transform: translateY(-43%) rotate(-21deg) scale(.86); }
+    to { opacity: 1; transform: translateY(-50%) rotate(-8deg) scale(1); }
+  }
+}

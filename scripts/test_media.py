@@ -85,3 +85,11 @@ class MediaTest(unittest.TestCase):
             op.side_effect=[HTTPError('',400,'',{},BytesIO(b'{"description":"Bad Request: VIDEO_CONTENT_TYPE_INVALID"}')),BytesIO(b'{"ok":true}')]
             send('test',123,b'content','mp4')
             self.assertTrue(op.call_args.args[0].full_url.endswith('/sendDocument'))
+
+    def test_tiktok_shortlink_native_transfer(self):
+        from api.media import resolve
+        from unittest.mock import patch
+        with patch('api.media.native_video',return_value=(b'file','mp4')) as transfer:
+            link='https://vm.tiktok.com/example/'
+            self.assertEqual(resolve(link,'tiktok','auto'),(b'file','mp4'))
+            transfer.assert_called_once_with(link,'tiktok','auto')

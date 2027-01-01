@@ -21,7 +21,7 @@ export default function DailyPage() {
 
   return (
     <div className="space-y-5">
-      <Section title="Сегодня" hint={loading?"Цели дня":"Осталось выполнить · "+goals.length} image="target" back="goals" links={[["links","Связать цели"],["charts#daily","История"]]} />
+      <Section image="daily" title="Сегодня" hint={loading?"Цели дня":"Осталось выполнить · "+goals.length} back="goals" links={[["links","Связать цели"],["charts#daily","История"]]} />
 
       {loading ? (
         <GlassPanel className="h-32 p-4"><div className="h-full w-full animate-pulse" /></GlassPanel>

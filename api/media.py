@@ -100,7 +100,7 @@ def extract(url,site,kind):
         return
     opts={'quiet':True,'no_warnings':True,'cachedir':False,'noplaylist':True,
           'playlistend':1,'socket_timeout':5,'retries':0,'extractor_retries':0,
-          'allowed_extractors':['Youtube','TikTok','TikTokVM','Instagram','Pinterest','Soundcloud'],
+          'allowed_extractors':['Youtube','TikTok',r'vm\.tiktok','Instagram','Pinterest','Soundcloud'],
           'logger':Silent(),'skip_download':True,'ignore_no_formats_error':True,
           'geo_bypass':False,'usenetrc':False}
     with YoutubeDL(opts) as engine:
@@ -177,6 +177,40 @@ def extension(data,kind):
         return 'mp4' if kind=='video' else 'm4a'
     raise ValueError('format')
 
+def native_video(url,site,kind):
+    """Keep extraction and transfer inside the same yt-dlp instance."""
+    from yt_dlp import YoutubeDL
+    def select(info):
+        if info.get('is_live') or info.get('availability') in ('private','premium_only','subscriber_only','needs_auth'):
+            return
+        for f in reversed(info.get('formats') or []):
+            if (f.get('protocol')=='https' and f.get('ext')=='mp4'
+                    and not f.get('has_drm') and not f.get('fragments')
+                    and f.get('vcodec')!='none' and f.get('acodec')!='none'
+                    and (f.get('filesize') or 0)<=LIMIT
+                    and allowed(f.get('url',''),SITES[site]+CDNS[site])):
+                yield f
+                return
+    def enforce_size(progress):
+        if (progress.get('downloaded_bytes') or 0)>LIMIT:
+            raise OverflowError()
+    with tempfile.TemporaryDirectory() as folder:
+        path=os.path.join(folder,'clip.mp4')
+        opts={'format':select,'outtmpl':path,'quiet':True,'no_warnings':True,
+              'logger':Silent(),'cachedir':False,'noplaylist':True,'playlist_items':'1',
+              'max_filesize':LIMIT,'progress_hooks':[enforce_size],'socket_timeout':7,
+              'retries':1,'extractor_retries':0,'geo_bypass':False,'usenetrc':False,
+              'allowed_extractors':{'tiktok':[r'vm\.tiktok','TikTok'],
+                  'instagram':['Instagram'],'youtube':['Youtube']}[site]}
+        with YoutubeDL(opts) as engine:
+            engine.extract_info(url,download=True)
+        with open(path,'rb') as stream:
+            content=stream.read(LIMIT+1)
+        if len(content)>LIMIT: raise OverflowError()
+        ext=extension(content,'video')
+        if kind=='audio': return to_mp3(content,ext),'mp3'
+        return content,ext
+
 def resolve(url,site,kind,mp3=False):
     if site=='pinterest' and allowed(url,('i.pinimg.com','v.pinimg.com')):
         typ='video' if urlsplit(url).hostname=='v.pinimg.com' else 'image'
@@ -187,6 +221,14 @@ def resolve(url,site,kind,mp3=False):
         return (to_mp3(data,ext),'mp3') if kind=='audio' else (data,ext)
     if not allowed(url,SITES[site]) or kind not in ('image','video','audio','auto'):
         raise ValueError('source')
+    if (site in ('tiktok','instagram','youtube') and kind in ('auto','video','audio')
+            and (site!='youtube' or kind!='audio')):
+        try:
+            return native_video(url,site,kind)
+        except (OverflowError,subprocess.SubprocessError):
+            raise
+        except Exception:
+            pass
     page=None
     if urlsplit(url).hostname in ('pin.it','vm.tiktok.com','vt.tiktok.com','on.soundcloud.com'):
         page,url=read(url,SITES[site],4500000)

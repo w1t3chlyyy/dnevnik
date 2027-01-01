@@ -81,7 +81,7 @@ export default function LinksPage() {
 
   return (
     <div className="space-y-5">
-      <Section title="Связи целей" hint={selectedTitle?"Выбрано · "+selectedTitle:"Автоматический прогресс"} image="" back="goals" links={[]} />
+      <Section image="links" title="Связи целей" hint={selectedTitle?"Выбрано · "+selectedTitle:"Автоматический прогресс"} back="goals" links={[]} />
 
       <GlassPanel className="p-4" delay={40}>
         <p className="text-xs text-white/45 leading-relaxed">

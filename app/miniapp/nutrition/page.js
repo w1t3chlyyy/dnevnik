@@ -75,7 +75,7 @@ export default function NutritionPage() {
 
   return (
     <div className="space-y-5">
-      <Section title="Питание" hint={profile?"Приёмов пищи · "+meals.length:"Калории и БЖУ"} image="apple" back="dashboard" links={[]} />
+      <Section image="nutrition" title="Питание" hint={profile?"Приёмов пищи · "+meals.length:"Калории и БЖУ"} back="dashboard" links={[]} />
 
       {loading ? (
         <GlassPanel className="h-40 p-4">

@@ -53,7 +53,7 @@ export default function SummaryPage() {
 
   return (
     <div className="space-y-5">
-      <Section title="Итоги" hint={period==="year"?"Сравнение по годам":"Сравнение по месяцам"} image="bars" back="charts" links={[]} />
+      <Section image="summary" title="Итоги" hint={period==="year"?"Сравнение по годам":"Сравнение по месяцам"} back="charts" links={[]} />
 
       <div className="flex gap-2 rise-in" style={{ animationDelay: "40ms" }}>
         <button

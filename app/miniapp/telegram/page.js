@@ -118,7 +118,7 @@ export default function TelegramPage() {
 
   return (
     <div className="space-y-5">
-      <Section title="Telegram" hint={connected?"Подключено":"Подключение без Premium"} image="" back="services" links={[]} />
+      <Section image="telegram" title="Telegram" hint={connected?"Подключено":"Подключение без Premium"} back="services" links={[]} />
 
       {!loading&&!connected&&<GlassPanel className="p-5 space-y-3 text-sm">
         <h2 className="font-display">Подключить аккаунт</h2>

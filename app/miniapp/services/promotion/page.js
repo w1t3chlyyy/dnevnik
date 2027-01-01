@@ -73,6 +73,7 @@ export default function Promotion() {
   return (
     <section className="studio promo">
       <Section
+        image="promotion"
         title="Продвижение"
         hint="Выбери площадку для публикации"
         back="services"

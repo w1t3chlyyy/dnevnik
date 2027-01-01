@@ -15,6 +15,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5">
       <Section
+        image="settings"
         title="Настройки"
         hint={user?.first_name || "Профиль и аккаунты"}
         links={[
