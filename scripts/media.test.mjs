@@ -77,3 +77,17 @@ test("chat routes connected providers in Russian and English", () => {
     assert.equal(catalogRequest("покажи мои данные " + name)?.key, key, name);
   }
 });
+test("upload permission is distinct from verified YouTube reads", async () => {
+  const text = await serviceCheck({
+    connections: () => ({ connected: [], enabled: ["github"] }),
+    googleKeys: () => ["youtubeUpload"],
+    googleRead: () => { throw Error("unexpected"); },
+  });
+  assert.match(text, /разрешение на загрузку выдано/);
+  assert.match(text, /GitHub/);
+  assert.doesNotMatch(text, /✓|youtubeUpload/);
+});
+test("audio extraction and cover requests", () => {
+  assert.equal(mediaIntent("вытащи звук https://pin.it/test").kind, "audio");
+  assert.equal(mediaIntent("скачай обложку https://youtu.be/test").kind, "image");
+});

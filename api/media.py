@@ -1,5 +1,7 @@
 """Private media worker for the Telegram webhook. No browser sessions or cookies."""
 import hmac
+import subprocess
+import tempfile
 import json
 import os
 import re
@@ -107,17 +109,23 @@ def extract(url,site,kind):
     if not info or info.get('is_live') or info.get('availability') in ('premium_only','subscriber_only','needs_auth','private'):
         return
     audio=kind=='audio' or site=='soundcloud'
+    fallback=None
     for f in reversed(info.get('formats') or []):
         if f.get('has_drm') or f.get('protocol')!='https' or (f.get('filesize') or 0)>LIMIT:
             continue
         if site=='soundcloud' and f.get('format_id')!='download':
             continue
         if audio and site!='soundcloud' and f.get('vcodec')!='none':
+            if (not fallback and f.get('ext')=='mp4' and f.get('acodec')!='none'
+                    and allowed(f['url'],CDNS[site]+SITES[site])):
+                fallback=f['url'],'video',(f.get('http_headers') or {}).get('User-Agent',USER_AGENT)
             continue
         if not audio and ('none' in (f.get('vcodec'),f.get('acodec')) or f.get('ext')!='mp4'):
             continue
         if allowed(f['url'],CDNS[site]+SITES[site]):
             return f['url'],'audio' if audio else 'video',(f.get('http_headers') or {}).get('User-Agent',USER_AGENT)
+
+    return fallback
 
 class Silent:
     def debug(self,*args): pass
@@ -152,10 +160,30 @@ def resolve(url,site,kind):
         if site in ('youtube','soundcloud') and kind!='image': raise ValueError('unavailable')
         if not page: page,url=read(url,SITES[site],4500000)
         choice=next(candidates(page.decode('utf8','replace'),kind,site),None)
+    if not choice and kind=='audio' and site in ('instagram','threads','tiktok','pinterest'):
+        choice=next(candidates(page.decode('utf8','replace'),'video',site),None)
     if not choice: raise ValueError('unavailable')
     source,typ,agent=choice
     content,_=read(source,CDNS[site]+SITES[site],LIMIT,agent)
-    return content,extension(content,typ)
+    ext=extension(content,typ)
+    if kind=='audio' and (typ=='video' or ext=='webm'):
+        return to_mp3(content,ext),'mp3'
+    return content,ext
+
+def to_mp3(content,ext):
+    from imageio_ffmpeg import get_ffmpeg_exe
+    with tempfile.NamedTemporaryFile() as src:
+        src.write(content)
+        src.flush()
+        result=subprocess.run([
+            get_ffmpeg_exe(),'-nostdin','-v','error','-protocol_whitelist','file',
+            '-f','mov' if ext=='mp4' else 'matroska','-i',src.name,
+            '-map','0:a:0','-map_metadata','-1','-ac','2','-b:a','160k',
+            '-fs',str(LIMIT+1),'-f','mp3','pipe:1'],
+            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=12,check=True)
+    if len(result.stdout)>=LIMIT: raise OverflowError()
+    if extension(result.stdout,'audio')!='mp3': raise ValueError('audio')
+    return result.stdout
 
 def send(token,uid,data,ext):
     boundary=uuid4().hex

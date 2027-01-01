@@ -25,3 +25,25 @@ class MediaTest(unittest.TestCase):
         login='<meta property="og:title" content="Threads • Log in">'
         for page in (logo,login+logo.replace('rsrc.php','content')):
             self.assertEqual(list(candidates(page,'auto','threads')),[])
+
+    def test_real_audio(self):
+        import subprocess
+        from imageio_ffmpeg import get_ffmpeg_exe
+        from api.media import to_mp3
+        clip=subprocess.check_output([get_ffmpeg_exe(),'-v','error','-f','lavfi','-i',
+            'sine=frequency=500:duration=1','-c:a','aac','-movflags','frag_keyframe+empty_moov',
+            '-f','mp4','pipe:1'])
+        self.assertGreater(len(to_mp3(clip,'mp4')),15000)
+
+    def test_delivery(self):
+        from unittest.mock import patch
+        from io import BytesIO
+        from api.media import send
+        with patch('api.media.build_opener') as opener:
+            for ext,method in [('mp3','sendAudio'),('mp4','sendVideo'),('jpg','sendDocument')]:
+                opener.return_value.open.return_value=BytesIO(b'{"ok":true}')
+                send('test',123,b'file-content',ext)
+                req=opener.return_value.open.call_args.args[0]
+                self.assertTrue(req.full_url.endswith('/'+method))
+                self.assertIn(b'file-content',req.data)
+                self.assertIn(b'\r\n123\r\n',req.data)
