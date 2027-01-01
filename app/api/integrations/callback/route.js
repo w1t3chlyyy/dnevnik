@@ -4,17 +4,17 @@ export async function GET(req) {
   let message =
     "Подключение не завершено. Вернитесь в Telegram и повторите попытку.";
   try {
-    await finish(
+    const profile = await finish(
       p.get("state"),
       p.get("code"),
       p.get("device_id"),
       p.get("iss"),
     );
-    message = "Подключено. Вернитесь в Telegram и обновите каталог.";
+    message = profile ? "Threads · "+profile+" подключён. Вернитесь в Telegram." : "Подключено. Вернитесь в Telegram и обновите каталог.";
   } catch {}
   return new Response(
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{background:#08090c;color:white;padding:12vw 6vw;font:24px system-ui}</style>' +
-      message,
+      message.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"),
     {
       headers: {
         "Content-Type": "text/html; charset=utf-8",

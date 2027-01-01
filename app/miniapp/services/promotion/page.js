@@ -159,12 +159,19 @@ function Composer({ service: key, onSchedule }) {
     }
   }
   const awaitingLogin=useRef(false);
+  const [existingLogin, setExistingLogin] = useState(false);
   const [configured, configure] = useState(key !== "threads");
   const refresh = () =>
     run(async () => {
       account(null);
       if (["threads", "vk"].includes(key)) {
         const info = await apiGet("/api/integrations");
+        const existing = key === "threads" && info.existingThreadsLogin;
+        setExistingLogin(Boolean(existing));
+        if(existing && !info.connected?.includes(key)){
+          configure(false);
+          return;
+        }
         configure(Boolean(info.enabled?.includes(key)));
         if (info.enabled && !info.enabled.includes(key)) {
           configure(false);
@@ -200,7 +207,7 @@ function Composer({ service: key, onSchedule }) {
       const data =
         key === "youtube"
           ? await apiGet("/api/drive/connect-url?apps=youtube,youtubeUpload")
-          : await apiPost("/api/integrations", { key, op: "connect" });
+          : await apiPost("/api/integrations", { key, op: existingLogin ? "link-existing-threads" : "connect" });
       if (!data.url) throw Error(data.error || "Подключение недоступно.");
       awaitingLogin.current=true;
       open(data.url);
@@ -267,9 +274,9 @@ function Composer({ service: key, onSchedule }) {
         <div className="account">
           <strong>{profile?.label || names[key]}</strong>
           <div>
-            {!profile && configured && (
+            {!profile && (configured || existingLogin) && (
               <button disabled={busy} onClick={connect}>
-                {key === "threads" ? "Подключить Threads" : "Подключить"}{" "}
+                {existingLogin ? "Связать мой Zernio" : key === "threads" ? "Подключить Threads" : "Подключить"}{" "}
                 <ArrowUpRight size={15} />
               </button>
             )}
@@ -392,7 +399,7 @@ function Composer({ service: key, onSchedule }) {
       </fieldset>
       {key === "threads" && !profile && (
         <p>
-          {configured ? "После входа вернись в Telegram. Профиль обновится автоматически." : "Ожидается активация приложения Meta."}
+          {existingLogin ? "Для тех, у кого Threads уже подключён в Zernio. Выбери своё пространство с одним профилем Threads и разреши доступ к публикациям. Затем вернись в Telegram." : configured ? "После входа вернись в Telegram. Профиль обновится автоматически." : "Ожидается активация приложения Meta."}
         </p>
       )}
       {preview && (
@@ -430,7 +437,7 @@ function Composer({ service: key, onSchedule }) {
         {msg}
         {progress !== null && <progress value={progress} max="100" />}
       </div>
-      {manual || !configured ? (
+      {existingLogin && !profile ? null : manual || !configured ? (
         <button
           className="primary"
           onClick={() =>

@@ -151,3 +151,8 @@ test("only the linked personal profile is visible", async () => {
     ).get(),
   );
 });
+test("reject disabled or restricted personal Threads profiles",async()=>{
+  for(const fields of [{isEnabled:false},{platformStatus:"restricted"},{needsReconnection:true}]){
+    await assert.rejects(zernioThreads("test",async()=>Response.json({data:[{...account,...fields}]})));
+  }
+});
