@@ -10,7 +10,7 @@ if (process.env.VERCEL_ENV === "production" && process.env.TELEGRAM_BOT_TOKEN) {
   try {
     const [info,me] = await Promise.all([read("getWebhookInfo"),read("getMe")]);
     const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-    const app = new URL(process.env.MINIAPP_URL || "https://dnevnik-nine.vercel.app/miniapp/dashboard");
+    const app = new URL(process.env.MINIAPP_URL || "https://dhustle.vercel.app/miniapp/dashboard");
     const enabled = (name) => !info.allowed_updates?.length || info.allowed_updates.includes(name);
     console.log("Telegram readiness",JSON.stringify({
       webhookMatchesApp:info.url===new URL("/api/telegram",app).href,
@@ -52,14 +52,22 @@ if (process.env.VERCEL_ENV==="production" && process.env.COMPOSIO_API_KEY) {
 // Bind incoming personal-data requests to the registered production webhook.
 if (process.env.VERCEL_ENV==="production" && process.env.VERCEL_PROJECT_ID==="prj_VbbrSxMJTau7LsjbRvhLwCHPlTw9" && process.env.TELEGRAM_WEBHOOK_SECRET) {
   const bot="https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN+"/";
-  const expected="https://dnevnik-nine.vercel.app/api/telegram";
+  const expected="https://dhustle.vercel.app/api/telegram";
+  const legacy="https://dnevnik-nine.vercel.app/api/telegram";
   const secret=process.env.TELEGRAM_WEBHOOK_SECRET.trim();
   if(!/^[a-zA-Z0-9_-]{1,256}$/.test(secret))throw Error("Invalid Telegram webhook secret format");
   const {result}=await fetch(bot+"getWebhookInfo",{signal:AbortSignal.timeout(6500)}).then(r=>r.json());
-  if(result?.url!==expected)throw Error("Unexpected webhook destination");
+  if(![expected,legacy].includes(result?.url))throw Error("Unexpected webhook destination");
   const response=await fetch(bot+"setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({url:expected,secret_token:secret,allowed_updates:result.allowed_updates,max_connections:result.max_connections}),
     signal:AbortSignal.timeout(6500)});
   if(!response.ok||!(await response.json()).ok)throw Error("Webhook verification setup failed");
-  console.log("Telegram sender verification configured");
+  const menu = {type:"web_app",text:"Дневник",web_app:{url:"https://dhustle.vercel.app/miniapp/dashboard"}};
+  const setMenu=await fetch(bot+"setChatMenuButton",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({menu_button:menu}), signal:AbortSignal.timeout(6500)});
+  if(!setMenu.ok)throw Error("Telegram menu update failed");
+  const [hook,button]=await Promise.all(["getWebhookInfo","getChatMenuButton"].map(method=>
+    fetch(bot+method,{signal:AbortSignal.timeout(6500)}).then(r=>r.json()).then(data=>data.result)));
+  if(hook?.url!==expected||button?.web_app?.url!==menu.web_app.url)throw Error("Telegram domain verification failed");
+  console.log("Telegram sender verification configured, dhustle webhook and menu verified");
 }
