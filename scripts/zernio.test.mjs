@@ -151,18 +151,85 @@ test("only the linked personal profile is visible", async () => {
     ).get(),
   );
 });
-test("reject disabled or restricted personal Threads profiles",async()=>{
-  for(const fields of [{isEnabled:false},{platformStatus:"restricted"},{needsReconnection:true}]){
-    await assert.rejects(zernioThreads("test",async()=>Response.json({data:[{...account,...fields}]})));
+test("reject disabled or restricted personal Threads profiles", async () => {
+  for (const fields of [
+    { isEnabled: false },
+    { platformStatus: "restricted" },
+    { needsReconnection: true },
+  ]) {
+    await assert.rejects(
+      zernioThreads("test", async () =>
+        Response.json({ data: [{ ...account, ...fields }] }),
+      ),
+    );
   }
 });
 
-import {mergeConnections} from '../lib/connectionSummary.mjs';
-test('existing Threads login survives enabled Composio integrations and outages',()=>{
-  for (const active of [null,[],[{toolkit:{slug:'github'}}]]) {
-    const result=mergeConnections({existingThreadsLogin:true,enabled:[],connected:[]},['github'],active);
-    assert.equal(result.existingThreadsLogin,true);
-    assert.ok(!result.connected.includes('threads'));
-    assert.equal(result.connected.includes('github'),Boolean(active?.length));
+import { mergeConnections } from "../lib/connectionSummary.mjs";
+test("existing Threads login survives enabled Composio integrations and outages", () => {
+  for (const active of [null, [], [{ toolkit: { slug: "github" } }]]) {
+    const result = mergeConnections(
+      { existingThreadsLogin: true, enabled: [], connected: [] },
+      ["github"],
+      active,
+    );
+    assert.equal(result.existingThreadsLogin, true);
+    assert.ok(!result.connected.includes("threads"));
+    assert.equal(result.connected.includes("github"), Boolean(active?.length));
   }
+});
+
+test("Zernio retries keep one key per job and only poll by post ID", async () => {
+  const calls = [];
+  const fetcher = async (url, opt) => {
+    if (url.includes("/accounts?")) return Response.json({ data: [account] });
+    calls.push(opt);
+    if (calls.length === 1) throw new DOMException("timeout", "TimeoutError");
+    if (opt.method === "POST")
+      return Response.json(
+        { id: "posted", status: "pending" },
+        { status: 202 },
+      );
+    return Response.json({
+      id: "posted",
+      platforms: [
+        {
+          platform: "threads",
+          accountId: "a",
+          status: "published",
+          platformPostUrl: "https://www.threads.com/@example/post/1",
+        },
+      ],
+    });
+  };
+  const channel = () => zernioThreads("test", fetcher);
+  const key = crypto.randomUUID();
+  const send = (id) => deliver(1, d, "a", id, channel, key);
+  await assert.rejects(send(), { retryZernio: true });
+  const created = await send();
+  assert.equal(created.container, "posted");
+  assert.match((await send(created.container)).message, /threads.com/);
+  assert.deepEqual(
+    calls.map((c) => c.headers["Idempotency-Key"]),
+    [key, key, undefined],
+  );
+  assert.equal(calls[0].body, calls[1].body);
+  assert.equal(calls[2].method, "GET");
+});
+test("rejected Zernio payload reports the reason without exposing raw input", async () => {
+  const service = await zernioThreads("test", async (url, opt) =>
+    opt.method === "POST"
+      ? Response.json(
+          { error: { code: "invalid_field_value", message: "private" } },
+          { status: 400 },
+        )
+      : Response.json({ data: [account] }),
+  );
+  await assert.rejects(
+    service.publish(d),
+    (e) =>
+      e.message.includes("400") &&
+      e.message.includes("медиа") &&
+      !e.message.includes("private"),
+  );
 });

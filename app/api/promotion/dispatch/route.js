@@ -36,14 +36,25 @@ export async function POST(req) {
         }
       : { status: "published", payload: null, result: result.message };
   } catch (e) {
-    const known = e.message?.startsWith("user:");
-    patch = {
-      status: known ? "failed" : "unknown",
-      payload: null,
-      result: known
-        ? e.message.slice(5)
-        : "Нет подтверждения. Проверь профиль перед повтором.",
-    };
+    if (
+      job.platform === "threads" &&
+      e.retryZernio &&
+      Date.now() - Date.parse(job.scheduled_at) < 5 * 60000
+    ) {
+      patch = {
+        status: "pending",
+        due_at: new Date(Date.now() + 45000).toISOString(),
+      };
+    } else {
+      const known = e.message?.startsWith("user:");
+      patch = {
+        status: known ? "failed" : "unknown",
+        payload: null,
+        result: known
+          ? e.message.slice(5)
+          : "Нет подтверждения. Проверь профиль перед повтором.",
+      };
+    }
   }
   const { error } = await queue()
     .update({ ...patch, updated_at: new Date().toISOString() })

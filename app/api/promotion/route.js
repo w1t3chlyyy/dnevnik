@@ -116,6 +116,7 @@ export async function POST(req) {
       saved.profile,
       saved.container,
       channel,
+      nonce,
     );
     if (result.container)
       return store(
