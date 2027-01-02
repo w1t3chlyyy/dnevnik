@@ -142,3 +142,20 @@ test("mail links only open a draft, Zoom IDs are validated", () => {
   );
   assert.throws(() => externalAction("zoom", { id: "not an id" }));
 });
+
+test("partial YouTube consent and tampered selection cannot silently replace grants", async t => {
+  const { missingGrants } = await import("../lib/oauthState.js");
+  const original = process.env;
+  process.env = {...original, TELEGRAM_BOT_TOKEN:"sample"};
+  t.after(()=>{process.env=original});
+  const state = signState(123, ["youtube","youtubeUpload","youtube","other"]);
+  const client = {
+    setCredentials: c => assert.deepEqual(c,{refresh_token:"sample"}),
+    getAccessToken: async () => ({token:"new"}),
+    getTokenInfo: async () => ({scopes:scopesFor(["youtube"])})
+  };
+  assert.deepEqual(await missingGrants(state,client,"sample"),["Загрузка видео на YouTube"]);
+  await assert.rejects(missingGrants(state.replace(".youtubeUpload",""),client,"sample"));
+  client.getTokenInfo = async () => ({scopes:scopesFor(["youtube","youtubeUpload"])});
+  assert.deepEqual(await missingGrants(state,client,"sample"),[]);
+});

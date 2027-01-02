@@ -166,3 +166,8 @@ test("nickname and multi-platform capability questions from chat", async () => {
     ["instagram","rutube","vk","youtube"]);
   assert.deepEqual(publicationQuestion("выложи в инстаграм «можешь?»"), []);
 });
+test("Threads counts Russian characters per part",()=>{
+  const part="я".repeat(500);
+  assert.deepEqual(draft({key:"threads",mode:"thread",text:part+"\n---\n"+part}).parts,[part,part]);
+  assert.throws(()=>draft({key:"threads",mode:"thread",text:part+"я"}));
+});

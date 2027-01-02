@@ -67,3 +67,22 @@ test("Telegram reuses the original video", async () => {
   }));
   assert.deepEqual(sent, [-12345, state.fileId, { caption: state.caption }]);
 });
+test("Stories require explicit selection, use the Instagram account and omit video captions", async () => {
+  const keys = selection("Выложи в сторис",profiles);
+  assert.deepEqual(keys,["storyVideo"]);
+  assert.equal(selection("не публикуй в сторис",profiles),null);
+  assert.equal(selection("сторис",{}),null);
+  assert.ok(!selection("везде",profiles).includes("storyVideo"));
+  const [job] = makeJobs(123,state,keys);
+  assert.equal(job.platform,"instagram");
+  assert.equal(job.payload.fileId,state.fileId);
+  await deliver(123,job.payload,job.profile_id,null,async()=>({
+    profile:profiles.instagram,
+    call: async (action,args)=>{
+      assert.equal(args.media_type,"STORIES");
+      assert.equal(args.video_url,job.payload.media);
+      assert.ok(!("caption" in args));
+      return {id:"container"};
+    }
+  }));
+});
