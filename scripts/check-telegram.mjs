@@ -72,8 +72,13 @@ if (process.env.VERCEL_ENV==="production" && process.env.VERCEL_PROJECT_ID==="pr
   const setMenu=await fetch(bot+"setChatMenuButton",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({menu_button:menu}), signal:AbortSignal.timeout(6500)});
   if(!setMenu.ok)throw Error("Telegram menu update failed");
-  const [hook,button]=await Promise.all(["getWebhookInfo","getChatMenuButton"].map(method=>
+  for(let attempt=0;attempt<6;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
+    const [hook,button]=await Promise.all(["getWebhookInfo","getChatMenuButton"].map(method=>
     fetch(bot+method,{signal:AbortSignal.timeout(6500)}).then(r=>r.json()).then(data=>data.result)));
-  if(hook?.url!==expected||button?.web_app?.url!==menu.web_app.url)throw Error("Telegram domain verification failed");
+    if(hook?.url===expected && button?.web_app?.url===menu.web_app.url && button.text===menu.text)break;
+    console.log("Telegram propagation", {hook:hook?.url===expected,menu:button?.web_app?.url===menu.web_app.url,label:button?.text===menu.text});
+    if(attempt===5)throw Error("Telegram domain verification failed");
+  }
   console.log("Telegram sender verification configured, Larpix webhook and menu verified");
 }
