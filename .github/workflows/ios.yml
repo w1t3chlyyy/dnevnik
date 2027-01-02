@@ -1,0 +1,31 @@
+name: Larpix iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native/ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone app for local signing
+        run: |
+          set -euo pipefail
+          xcodebuild -project native/ios/Larpix.xcodeproj -target Larpix -configuration Release -sdk iphoneos ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/ios" build
+          mkdir Payload
+          ditto "$RUNNER_TEMP/ios/Larpix.app" Payload/Larpix.app
+          test -x Payload/Larpix.app/Larpix
+          plutil -lint Payload/Larpix.app/Info.plist
+          ditto -c -k --keepParent Payload Larpix.ipa
+          unzip -t Larpix.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Larpix-iPhone
+          path: Larpix.ipa
+          if-no-files-found: error
