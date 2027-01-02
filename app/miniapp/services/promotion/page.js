@@ -1,4 +1,5 @@
 "use client";
+import {openExternal} from "@/lib/appSession";
 import { useEffect, useState, useRef } from "react";
 import Section from "@/components/Section";
 import { apiPost, apiGet } from "@/lib/apiClient";
@@ -7,11 +8,7 @@ import { ArrowUpRight, Eye, Send, RefreshCw } from "lucide-react";
 import "../studio.css";
 import "./promotion.css";
 
-function open(url) {
-  const tg = window.Telegram?.WebApp;
-  if (tg?.openLink) tg.openLink(url);
-  else window.open(url, "_blank", "noopener");
-}
+const open=openExternal;
 async function transfer(key, url, file, setProgress) {
   return new Promise((resolve, reject) => {
     const req = new XMLHttpRequest();

@@ -1,5 +1,5 @@
 "use client";
-import {appData} from "@/lib/appSession";
+import {appData,openExternal} from "@/lib/appSession";
 import { useEffect, useState, useRef } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/apiClient";
@@ -77,7 +77,7 @@ export default function GooglePanel({ children }) {
       }
       if (result.url) {
         modal.current.close();
-        window.Telegram.WebApp.openLink(result.url);
+        openExternal(result.url);
         return;
       }
       if (result.ok) {

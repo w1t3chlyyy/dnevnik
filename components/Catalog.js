@@ -1,5 +1,5 @@
 "use client";
-import {appData} from "@/lib/appSession";
+import {appData,openExternal} from "@/lib/appSession";
 import { useState, useEffect, useRef } from "react";
 import {
   ChevronRight,
@@ -83,7 +83,7 @@ export default function Catalog() {
         : await apiPost("/api/integrations", { key: k, op });
       if (id !== seq.current) return;
       if (data.url) {
-        window.Telegram.WebApp.openLink(data.url);
+        openExternal(data.url);
         setResult({ pending: true });
         return;
       }
@@ -109,7 +109,7 @@ export default function Catalog() {
       }
       const url = externalAction(key, values);
       if (appData())
-        window.Telegram.WebApp.openLink(url);
+        openExternal(url);
       else window.open(url, "_blank", "noopener,noreferrer");
     } catch (e) {
       setResult({ error: e.message });

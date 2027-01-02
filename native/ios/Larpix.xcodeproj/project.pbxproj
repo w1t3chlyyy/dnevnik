@@ -1,0 +1,21 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+000000000000000000000001 = { isa = PBXProject; mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000003; buildConfigurationList = 00000000000000000000000E; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000004); };
+000000000000000000000002 = { isa = PBXGroup; sourceTree = "<group>"; children = (000000000000000000000005,000000000000000000000006,000000000000000000000003); };
+000000000000000000000003 = { isa = PBXGroup; sourceTree = "<group>"; name = Products; children = (000000000000000000000007); };
+000000000000000000000004 = { isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000000F; name = Larpix; productName = Larpix; productReference = 000000000000000000000007; productType = "com.apple.product-type.application"; buildPhases = (00000000000000000000000A,00000000000000000000000B,00000000000000000000000C); dependencies = (); buildRules = (); };
+000000000000000000000005 = { isa = PBXFileReference; path = Larpix.swift; lastKnownFileType = sourcecode.swift; sourceTree = "<group>"; };
+000000000000000000000006 = { isa = PBXFileReference; path = Assets.xcassets; lastKnownFileType = folder.assetcatalog; sourceTree = "<group>"; };
+000000000000000000000007 = { isa = PBXFileReference; path = Larpix.app; lastKnownFileType = wrapper.application; sourceTree = BUILT_PRODUCTS_DIR; };
+000000000000000000000008 = { isa = PBXBuildFile; fileRef = 000000000000000000000005; };
+000000000000000000000009 = { isa = PBXBuildFile; fileRef = 000000000000000000000006; };
+00000000000000000000000A = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000008); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000B = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000C = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000009); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000E = { isa = XCConfigurationList; buildConfigurations = (00000000000000000000001C,00000000000000000000001D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+00000000000000000000001C = { isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+00000000000000000000001D = { isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+00000000000000000000000F = { isa = XCConfigurationList; buildConfigurations = (00000000000000000000001E,00000000000000000000001F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+00000000000000000000001E = { isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; PRODUCT_BUNDLE_IDENTIFIER = app.larpix.chat.local; PRODUCT_NAME = Larpix; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Select media for publication"; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.1; CURRENT_PROJECT_VERSION = 1; }; };
+00000000000000000000001F = { isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; PRODUCT_BUNDLE_IDENTIFIER = app.larpix.chat.local; PRODUCT_NAME = Larpix; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Select media for publication"; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.1; CURRENT_PROJECT_VERSION = 1; }; };
+}; rootObject = 000000000000000000000001; }
