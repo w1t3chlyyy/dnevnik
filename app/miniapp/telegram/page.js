@@ -47,7 +47,7 @@ export default function TelegramPage() {
       const a=await apiGet("/api/telegram-panel/settings");
       if(!a.settings)throw Error();
       setBot(a.bot);setConn(a.connection);setS(prev=>prev||a.settings);
-      notify(a.connection?.is_enabled?"Подключение подтверждено":"Подключение пока не найдено.");
+      notify(a.connection?.verified===false?"Telegram не ответил. Показаны сохранённые права.":a.connection?.is_enabled?"Подключение подтверждено":"Подключение пока не найдено.");
     }catch{notify("Открой Larpix из чата с ботом и повтори проверку.")}
     finally{check(false)}
   }
@@ -138,8 +138,11 @@ export default function TelegramPage() {
           {/* ---------- подключение ---------- */}
           {connected&&<GlassPanel strong className="p-5 space-y-2">
             <h2 className="font-display">@{bot?.username||"Telegram"}</h2>
+            {!conn.verified && <p>Последние сохранённые права. Telegram пока не подтвердил их.</p>}
+            {!rights.can_reply && <p>В настройках Telegram выбери бота, разреши ответы и отметь нужные чаты. Если Telegram передаст команду .gpt без права ответа, результат придёт в личку.</p>}
+            <p>Уведомления об удалении доступны для входящих, которые бот получил до удаления. Право удалять сообщения для этого не нужно.</p>
             <p>Ответы в чатах · {rights.can_reply?"разрешены":"нет доступа"}</p>
-            <p>Удаление своих сообщений · {rights.can_delete_sent_messages?"да":"нет"}</p>
+            <p>Удаление сообщений бота · {rights.can_delete_sent_messages?"да":"нет"}</p>
             <p>Удаление чужих сообщений · {rights.can_delete_all_messages?"да":"нет"}</p>
             <p>Управление историями · {rights.can_manage_stories?"да":"нет"}</p>
             <button disabled={checking} onClick={refresh}>{checking?"Проверяю…":"Обновить права"}</button>

@@ -163,7 +163,7 @@ test("nickname and multi-platform capability questions from chat", async () => {
   const { publicationQuestion } = await import("../lib/promotion.mjs");
   assert.deepEqual(catalogRequest("какой ник у меня в инсте?"), { key:"instagram",profile:true });
   assert.deepEqual(publicationQuestion("выложить видео в инстаграм вк рутуб ютуб сможешь?").sort(),
-    ["instagram","rutube","vk","youtube"]);
+    ["instagram","vk","youtube"]);
   assert.deepEqual(publicationQuestion("выложи в инстаграм «можешь?»"), []);
 });
 test("Threads counts Russian characters per part",()=>{

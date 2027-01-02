@@ -81,13 +81,7 @@ export default function Promotion() {
       <div className="destinations">
         {Object.entries(names).map(([k, name]) => (
           <button key={k} aria-pressed={key === k} onClick={() => select(k)}>
-            {k === "rutube" ? (
-              <b>
-                R<span>•</span>
-              </b>
-            ) : (
               <img alt="" src={"/brands/" + k + ".svg"} />
-            )}{" "}
             {name}
           </button>
         ))}
@@ -114,10 +108,9 @@ function Composer({ service: key, onSchedule }) {
     privacy: "private",
   });
   const { mode } = input,
-    manual = key === "rutube",
     upload = ["vk", "youtube"].includes(key),
     story = mode.startsWith("story"),
-    media = !manual && !upload && !["message", "post", "thread"].includes(mode);
+    media = !upload && !["message", "post", "thread"].includes(mode);
   useEffect(() => {
     const query = new URLSearchParams(location.search);
     if (query.get("service") === key)
@@ -160,7 +153,7 @@ function Composer({ service: key, onSchedule }) {
   }
   const awaitingLogin=useRef(false);
   const [existingLogin, setExistingLogin] = useState(false);
-  const [configured, configure] = useState(key !== "threads");
+  const [configured, configure] = useState(!["threads","vk"].includes(key));
   const refresh = () =>
     run(async () => {
       account(null);
@@ -185,7 +178,7 @@ function Composer({ service: key, onSchedule }) {
       account((await api("profile")).profile);
     });
   useEffect(() => {
-    if (manual || key === "telegram") return;
+    if (key === "telegram") return;
     refresh();
     const tg=window.Telegram?.WebApp;
     const resume=()=>{
@@ -255,20 +248,13 @@ function Composer({ service: key, onSchedule }) {
   const studio =
     key === "vk"
       ? "https://vkvideo.ru/"
-      : key === "youtube"
-        ? "https://studio.youtube.com/"
-        : "https://studio.rutube.ru/";
+      : "https://studio.youtube.com/";
   return (
     <div className="compose">
       {key === "telegram" ? (
         <p>
           Публикация от имени бота. Добавь его администратором в свой канал или
           группу с правом отправки сообщений.
-        </p>
-      ) : manual ? (
-        <p>
-          Ручная загрузка в Студии RUTUBE. Подготовь подпись здесь, затем выбери
-          ролик в Студии.
         </p>
       ) : (
         <div className="account">
@@ -308,7 +294,7 @@ function Composer({ service: key, onSchedule }) {
         </div>
         {key === "telegram" &&
           field("target", "Канал или группа", "@channel или −100…")}
-        {(upload || manual) && field("title", "Заголовок", "Название ролика")}
+        {(upload) && field("title", "Заголовок", "Название ролика")}
         {upload && (
           <>
             <label>
@@ -359,7 +345,7 @@ function Composer({ service: key, onSchedule }) {
         {!story && (
           <>
             <label>
-              {upload || manual ? "Описание" : "Текст"}
+              {upload ? "Описание" : "Текст"}
               <textarea
                 rows={5}
                 value={input.text || ""}
@@ -370,7 +356,7 @@ function Composer({ service: key, onSchedule }) {
             {field("tags", "Хештеги", "#новости #видео")}
           </>
         )}
-        {!manual && configured && key !== "vk" && (
+        {configured && key !== "vk" && (
           <>
             <label>
               Автопубликация · местное время
@@ -437,7 +423,7 @@ function Composer({ service: key, onSchedule }) {
         {msg}
         {progress !== null && <progress value={progress} max="100" />}
       </div>
-      {existingLogin && !profile ? null : manual || !configured ? (
+      {existingLogin && !profile ? null : !configured ? (
         <button
           className="primary"
           onClick={() =>
@@ -507,7 +493,7 @@ function Composer({ service: key, onSchedule }) {
           Вернуться к черновику
         </button>
       )}
-      {(manual || upload) && (
+      {(upload) && (
         <button onClick={() => open(studio)}>
           Открыть {names[key]} <ArrowUpRight size={16} />
         </button>

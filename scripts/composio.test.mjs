@@ -147,3 +147,12 @@ test("project actions pin each managed session to one read operation", async (t)
     "url",
   );
 });
+test("two users only see their own Instagram when the provider returns mixed results",async t=>{
+  const owners=new Set();
+  mock(t,url=>{
+    owners.add(url.searchParams.get("user_ids"));
+    return {items:[...owners].map((user_id,i)=>({user_id,id:"ca_"+i,toolkit:{slug:"instagram"},status:"ACTIVE",account_type:"PRIVATE"}))};
+  });
+  for(const [uid,id] of [[1,"ca_0"],[2,"ca_1"],[1,"ca_0"]])
+    assert.deepEqual((await accounts(uid)).map(x=>x.id),[id]);
+});

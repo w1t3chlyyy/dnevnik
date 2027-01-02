@@ -59,7 +59,7 @@ if (process.env.VERCEL_ENV==="production" && process.env.VERCEL_PROJECT_ID==="pr
   const {result}=await fetch(bot+"getWebhookInfo",{signal:AbortSignal.timeout(6500)}).then(r=>r.json());
   if(![expected,legacy,"https://dhustle.vercel.app/api/telegram"].includes(result?.url))throw Error("Unexpected webhook destination");
   const response=await fetch(bot+"setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({url:expected,secret_token:secret,allowed_updates:result.allowed_updates,max_connections:result.max_connections}),
+    body:JSON.stringify({url:expected,secret_token:secret,allowed_updates:result.allowed_updates?.length ? [...new Set([...result.allowed_updates,"business_message","business_connection","edited_business_message","deleted_business_messages"])] : [],max_connections:result.max_connections}),
     signal:AbortSignal.timeout(6500)});
   if(!response.ok||!(await response.json()).ok)throw Error("Webhook verification setup failed");
   const current=await fetch(bot+"getMe",{signal:AbortSignal.timeout(6500)}).then(r=>r.json());
@@ -76,9 +76,9 @@ if (process.env.VERCEL_ENV==="production" && process.env.VERCEL_PROJECT_ID==="pr
     await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
     const [hook,button]=await Promise.all(["getWebhookInfo","getChatMenuButton"].map(method=>
     fetch(bot+method,{signal:AbortSignal.timeout(6500)}).then(r=>r.json()).then(data=>data.result)));
-    if(hook?.url===expected && button?.web_app?.url===menu.web_app.url && button.text===menu.text)break;
+    if(hook?.url===expected && (!hook.allowed_updates?.length || ["business_message","business_connection","deleted_business_messages"].every(k=>hook.allowed_updates.includes(k))) && button?.web_app?.url===menu.web_app.url && button.text===menu.text)break;
     console.log("Telegram propagation", {hook:hook?.url===expected,menu:button?.web_app?.url===menu.web_app.url,label:button?.text===menu.text});
     if(attempt===5)throw Error("Telegram domain verification failed");
   }
-  console.log("Telegram sender verification configured, Larpix webhook and menu verified");
+  console.log("Telegram sender verification configured, Larpix webhook, business deletions and menu verified");
 }
