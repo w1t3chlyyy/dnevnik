@@ -6,7 +6,7 @@ const nextConfig = {
       has: [{type:"host",value:"(?:dnevnik-nine|dhustle)[.]vercel[.]app"}],
       destination:"https://larpixbot.vercel.app"+(source==="/" ? "/miniapp/dashboard" : source),
       permanent:false,
-    }));
+    })).concat({source:"/", destination:"/miniapp/dashboard", permanent:false});
   },
   experimental:{outputFileTracingIncludes:{"/api/telegram":["./asr-runtime/**/*"]}}};
 

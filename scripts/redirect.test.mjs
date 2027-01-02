@@ -29,6 +29,7 @@ test("registered connector stays valid and legacy navigation opens Larpix", asyn
   assert.equal(zernio.redirect,"https://dhustle.vercel.app/api/integrations/callback");
   const config = (await import("../next.config.js")).default;
   const paths = await config.redirects();
+  assert.deepEqual(paths.pop(),{source:"/",destination:"/miniapp/dashboard",permanent:false});
   assert.deepEqual(paths.map(r=>r.source),["/","/miniapp/:path*"]);
   for (const r of paths) {
     assert.equal(new URL(r.destination).hostname,"larpixbot.vercel.app");
