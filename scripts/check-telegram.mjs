@@ -10,7 +10,7 @@ if (process.env.VERCEL_ENV === "production" && process.env.TELEGRAM_BOT_TOKEN) {
   try {
     const [info,me] = await Promise.all([read("getWebhookInfo"),read("getMe")]);
     const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-    const app = new URL(process.env.MINIAPP_URL || "https://dhustle.vercel.app/miniapp/dashboard");
+    const app = new URL(process.env.MINIAPP_URL || "https://larpixbot.vercel.app/miniapp/dashboard");
     const enabled = (name) => !info.allowed_updates?.length || info.allowed_updates.includes(name);
     console.log("Telegram readiness",JSON.stringify({
       webhookMatchesApp:info.url===new URL("/api/telegram",app).href,
@@ -40,7 +40,7 @@ if (process.env.VERCEL_ENV === "production" && process.env.GOOGLE_CLIENT_ID) {
   console.log("Google OAuth readiness", JSON.stringify(checks));
   if (process.env.VERCEL_PROJECT_ID === "prj_VbbrSxMJTau7LsjbRvhLwCHPlTw9" &&
     (!checks.registeredClient || !checks.callbackMatches || !checks.secretConfigured))
-    throw Error("Google OAuth configuration does not match Dnevnik Production");
+    throw Error("Google OAuth configuration does not match Larpix Production");
 }
 
 if (process.env.VERCEL_ENV==="production" && process.env.COMPOSIO_API_KEY) {
@@ -52,22 +52,28 @@ if (process.env.VERCEL_ENV==="production" && process.env.COMPOSIO_API_KEY) {
 // Bind incoming personal-data requests to the registered production webhook.
 if (process.env.VERCEL_ENV==="production" && process.env.VERCEL_PROJECT_ID==="prj_VbbrSxMJTau7LsjbRvhLwCHPlTw9" && process.env.TELEGRAM_WEBHOOK_SECRET) {
   const bot="https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN+"/";
-  const expected="https://dhustle.vercel.app/api/telegram";
+  const expected="https://larpixbot.vercel.app/api/telegram";
   const legacy="https://dnevnik-nine.vercel.app/api/telegram";
   const secret=process.env.TELEGRAM_WEBHOOK_SECRET.trim();
   if(!/^[a-zA-Z0-9_-]{1,256}$/.test(secret))throw Error("Invalid Telegram webhook secret format");
   const {result}=await fetch(bot+"getWebhookInfo",{signal:AbortSignal.timeout(6500)}).then(r=>r.json());
-  if(![expected,legacy].includes(result?.url))throw Error("Unexpected webhook destination");
+  if(![expected,legacy,"https://dhustle.vercel.app/api/telegram"].includes(result?.url))throw Error("Unexpected webhook destination");
   const response=await fetch(bot+"setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({url:expected,secret_token:secret,allowed_updates:result.allowed_updates,max_connections:result.max_connections}),
     signal:AbortSignal.timeout(6500)});
   if(!response.ok||!(await response.json()).ok)throw Error("Webhook verification setup failed");
-  const menu = {type:"web_app",text:"Дневник",web_app:{url:"https://dhustle.vercel.app/miniapp/dashboard"}};
+  const current=await fetch(bot+"getMe",{signal:AbortSignal.timeout(6500)}).then(r=>r.json());
+  if(current.result?.first_name!=="Larpix"){
+    const rename=await fetch(bot+"setMyName",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:"Larpix"}),signal:AbortSignal.timeout(6500)});
+    if(!rename.ok)console.warn("Telegram name update failed");
+  }
+  const menu = {type:"web_app",text:"Larpix",web_app:{url:"https://larpixbot.vercel.app/miniapp/dashboard"}};
   const setMenu=await fetch(bot+"setChatMenuButton",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({menu_button:menu}), signal:AbortSignal.timeout(6500)});
   if(!setMenu.ok)throw Error("Telegram menu update failed");
   const [hook,button]=await Promise.all(["getWebhookInfo","getChatMenuButton"].map(method=>
     fetch(bot+method,{signal:AbortSignal.timeout(6500)}).then(r=>r.json()).then(data=>data.result)));
   if(hook?.url!==expected||button?.web_app?.url!==menu.web_app.url)throw Error("Telegram domain verification failed");
-  console.log("Telegram sender verification configured, dhustle webhook and menu verified");
+  console.log("Telegram sender verification configured, Larpix webhook and menu verified");
 }

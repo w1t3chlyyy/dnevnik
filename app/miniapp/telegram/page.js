@@ -48,7 +48,7 @@ export default function TelegramPage() {
       if(!a.settings)throw Error();
       setBot(a.bot);setConn(a.connection);setS(prev=>prev||a.settings);
       notify(a.connection?.is_enabled?"Подключение подтверждено":"Подключение пока не найдено.");
-    }catch{notify("Открой дневник из чата с ботом и повтори проверку.")}
+    }catch{notify("Открой Larpix из чата с ботом и повтори проверку.")}
     finally{check(false)}
   }
   const [conn, setConn] = useState(null);

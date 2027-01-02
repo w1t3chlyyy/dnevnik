@@ -24,15 +24,16 @@ test("production OAuth links use the registered callback across Mini App domains
   }
 });
 
-test("public connectors and legacy navigation use dhustle", async () => {
+test("registered connector stays valid and legacy navigation opens Larpix", async () => {
   const { zernio } = await import("../lib/zernio.mjs");
   assert.equal(zernio.redirect,"https://dhustle.vercel.app/api/integrations/callback");
   const config = (await import("../next.config.js")).default;
   const paths = await config.redirects();
   assert.deepEqual(paths.map(r=>r.source),["/","/miniapp/:path*"]);
   for (const r of paths) {
-    assert.equal(new URL(r.destination).hostname,"dhustle.vercel.app");
+    assert.equal(new URL(r.destination).hostname,"larpixbot.vercel.app");
     assert.match("dnevnik-nine.vercel.app",new RegExp(r.has[0].value));
-    assert.doesNotMatch("dhustle.vercel.app",new RegExp(r.has[0].value));
+    assert.match("dhustle.vercel.app",new RegExp(r.has[0].value));
+    assert.doesNotMatch("larpixbot.vercel.app",new RegExp(r.has[0].value));
   }
 });

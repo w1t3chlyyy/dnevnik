@@ -1,7 +1,7 @@
 // Запуск: node scripts/set-webhook.js
 // Привязывает бота к Vercel и включает необходимые типы Telegram-обновлений.
 const token = process.env.TELEGRAM_BOT_TOKEN;
-const miniAppUrl = process.env.MINIAPP_URL || "https://dhustle.vercel.app/miniapp/dashboard";
+const miniAppUrl = process.env.MINIAPP_URL || "https://larpixbot.vercel.app/miniapp/dashboard";
 
 async function main() {
   if (!token) throw new Error("Не задан TELEGRAM_BOT_TOKEN");

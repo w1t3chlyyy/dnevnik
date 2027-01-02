@@ -68,7 +68,7 @@ export default function Catalog() {
   }
   async function load(k, op, query) {
     if (!window.Telegram?.WebApp?.initData) {
-      setResult({ error: "Откройте дневник из Telegram." });
+      setResult({ error: "Откройте Larpix из Telegram." });
       return;
     }
     const id = ++seq.current;
@@ -306,7 +306,7 @@ export default function Catalog() {
                             onClick={() => {
                               if (
                                 confirm(
-                                  "Удалить подключение из дневника? Полностью отозвать разрешение можно в настройках сервиса.",
+                                  "Удалить подключение из Larpix? Полностью отозвать разрешение можно в настройках сервиса.",
                                 )
                               )
                                 load(key, "disconnect");

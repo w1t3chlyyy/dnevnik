@@ -28,7 +28,7 @@ export default function SettingsPage() {
         <p className="text-sm">
           {user?.driveConnected
             ? "Аккаунт подключён. Проверь разрешения для отдельных приложений в каталоге."
-            : "Выбери приложения, которыми хочешь пользоваться в дневнике."}
+            : "Выбери приложения, которыми хочешь пользоваться в Larpix."}
         </p>
         <Link
           className="block text-center bg-white text-black p-3 rounded-2xl"
@@ -54,7 +54,7 @@ export default function SettingsPage() {
           className="chip p-3"
           onClick={async () => {
             const a = await apiPost("/api/mail", { disable: true });
-            setNotice(a.message || "Откройте дневник заново из Telegram.");
+            setNotice(a.message || "Откройте Larpix заново из Telegram.");
           }}
         >
           Отключить уведомления

@@ -96,7 +96,7 @@ export default function Home() {
       </header>
       {state.outside ? (
         <p className="notice">
-          Откройте дневник в Telegram, чтобы увидеть свои данные.
+          Откройте Larpix в Telegram, чтобы увидеть свои данные.
         </p>
       ) : (
         Object.values(state).some((d) => d?.error) && (

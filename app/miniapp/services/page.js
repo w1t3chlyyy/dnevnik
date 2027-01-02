@@ -48,7 +48,7 @@ export default function Studio() {
       if (mode === 0 && q) setLinks(markets(q));
       else if (mode === 1 || mode === 3) {
         if (!window.Telegram?.WebApp?.initData) {
-          setNote("Откройте дневник в Telegram.");
+          setNote("Откройте Larpix в Telegram.");
           return;
         }
         const data = await apiPost(

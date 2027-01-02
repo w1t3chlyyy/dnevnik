@@ -70,7 +70,7 @@ export default function SummaryPage() {
         </button>
       </div>
 
-      {!loading && !data?.current ? <GlassPanel className="p-5">Открой дневник в Telegram, чтобы загрузить итоги.</GlassPanel> : loading ? (
+      {!loading && !data?.current ? <GlassPanel className="p-5">Открой Larpix в Telegram, чтобы загрузить итоги.</GlassPanel> : loading ? (
         <GlassPanel className="h-40 p-4">
           <div className="h-full w-full animate-pulse" />
         </GlassPanel>

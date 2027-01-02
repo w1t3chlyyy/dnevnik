@@ -4,7 +4,7 @@ import Script from "next/script";
 import BottomNav from "@/components/BottomNav";
 import TelegramInit from "@/components/TelegramInit";
 
-export const metadata = { title: "Дневник" };
+export const metadata = { title: "Larpix", icons: { icon: "/larpix.svg" }, openGraph: { title: "Larpix", images: ["https://larpixbot.vercel.app/start.jpg"] } };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }) {

@@ -22,7 +22,7 @@ begin
     )
   ) then return; end if;
   insert into public.reminder_ticks default values returning ticket into nonce;
-  perform net.http_post(url:='https://dhustle.vercel.app/api/cron/dispatch',
+  perform net.http_post(url:='https://larpixbot.vercel.app/api/cron/dispatch',
     body:=jsonb_build_object('ticket',nonce), timeout_milliseconds:=55000);
 end $$;
 revoke all on function public.dnevnik_tick_reminders() from public,anon,authenticated;

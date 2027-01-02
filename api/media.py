@@ -34,7 +34,7 @@ CDNS = {
     'vk': ('userapi.com','vkuseraudio.net','vkuseraudio.com','vk-cdn.net'),
     'yandex': ('storage.yandex.net','music.yandex.net','yandexmusic.ru'),
 }
-USER_AGENT = 'Mozilla/5.0 (compatible; DnevnikMedia/1.0)'
+USER_AGENT = 'Mozilla/5.0 (compatible; LarpixMedia/1.0)'
 
 def allowed(url, domains):
     p = urlsplit(url)

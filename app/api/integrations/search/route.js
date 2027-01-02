@@ -12,7 +12,7 @@ export async function GET(req) {
       "https://api.github.com/search/repositories?per_page=8&q=" +
       encodeURIComponent(q);
     const res = await fetch(url, {
-      headers: { "User-Agent": "Dnevnik-Mini-App" },
+      headers: { "User-Agent": "Larpix-Mini-App" },
       signal: AbortSignal.timeout(6500),
       next: { revalidate: 180 },
     });

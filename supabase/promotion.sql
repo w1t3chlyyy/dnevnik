@@ -29,7 +29,7 @@ begin
  where id in (select id from public.promotion_queue where status='pending' and due_at<=now() order by due_at limit 5 for update skip locked)
  returning id,ticket
  loop
- perform net.http_post(url:='https://dhustle.vercel.app/api/promotion/dispatch',
+ perform net.http_post(url:='https://larpixbot.vercel.app/api/promotion/dispatch',
  body:=jsonb_build_object('id',job.id,'ticket',job.ticket),timeout_milliseconds:=65000);
  end loop;
 end $$;

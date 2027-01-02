@@ -4,7 +4,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from pathlib import Path
 import math as m
 def typeface(text,x,y,size,font="unbounded",color="white",tracking=-.04):
- f=TTFont("public/fonts/"+font+"-cyrillic.woff2")
+ f=TTFont("public/fonts/"+font+("-latin.woff2" if text.isascii() else "-cyrillic.woff2"))
  gs=f.getGlyphSet(location={'wght':500})
  scale=size/f['head'].unitsPerEm
  out=''
@@ -30,9 +30,10 @@ star='<path d="M0 -25Q3 -3 25 0Q3 3 0 25Q-3 3 -25 0Q-3 -3 0 -25" fill="white"/>'
 write('studio/target','<g transform="translate(120 120)">'+iris('white',26)+star+'</g>')
 write('studio/apple','<g transform="translate(120 120)">'+''.join(f'<ellipse rx="{i}" ry="100" fill="none" stroke="{blue}" stroke-width="4" transform="rotate({35+i*.65})"/>' for i in range(12,102,6))+'</g>')
 write('studio/bars',''.join(f'<rect x="{14+17*j}" y="{120-h}" rx="6" width="12" height="{h*2}" fill="{blue}"/>' for j in range(13) for h in [int(12+83*m.sin(j*.37)**2)]))
-body='<rect width="1440" height="640" fill="#07090f"/>'
-body+='<g transform="translate(1160 320) scale(3.3)">'+iris(blue,44)+star+'</g>'
-body+=typeface('Дневник',72,369,122)+f'<circle cx="742" cy="354" r="16" fill="{blue}"/>'
-body+=typeface('Твой личный помощник',79,451,44,'montserrat','#d2dcf8',-.02)
-body+='<g fill="#3269ff">'+''.join(f'<rect x="{78+j*17}" y="{170-h}" rx="5" width="11" height="{2*h}"/>' for j,h in enumerate([10,19,30,15,23,10]))+'</g>'
+mark='<path fill="white" d="M684 235H712L528 510Q488 588 553 588H751L733 614H550Q460 614 404 700L345 790H317L382 691Q426 614 355 614H274L291 588H365Q446 588 509 497Z"/>'
+bg='<defs><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#003998"/><stop offset="1" stop-color="#010207"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#blue)"/>'
+write('larpix',bg+mark,1024,1024)
+body='<rect width="1440" height="640" fill="#060910"/><g transform="translate(800 0) scale(.625)">'+bg+mark+'</g>'
+body+=typeface('Larpix',74,333,164)
+body+=typeface('Твой личный помощник',86,440,42,'montserrat','#d2dcf8',-.02)
 write('start',body,1440,640)

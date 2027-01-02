@@ -8,7 +8,7 @@ async function handle(req) {
     Date.now() / 1000 - Number(new URLSearchParams(init).get("auth_date"));
   if (!user?.id || !(age >= 0 && age < 3600))
     return Response.json(
-      { error: "Откройте дневник заново из Telegram." },
+      { error: "Откройте Larpix заново из Telegram." },
       { status: 401 },
     );
   try {

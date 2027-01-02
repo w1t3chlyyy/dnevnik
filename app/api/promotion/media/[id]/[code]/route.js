@@ -16,8 +16,8 @@ export async function GET(req, { params }) {
     .maybeSingle();
   if (
     !data?.payload?.fileId ||
-    data.payload.media !==
-      "https://dhustle.vercel.app/api/promotion/media/" + id + "/" + code
+    !["larpixbot.vercel.app", "dhustle.vercel.app"].some(host =>
+      data.payload.media === "https://" + host + "/api/promotion/media/" + id + "/" + code)
   )
     return denied();
   try {

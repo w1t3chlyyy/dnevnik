@@ -258,7 +258,7 @@ export default function GoalsPage() {
 
   return (
     <div className="space-y-5">
-      <Section image="goals" title="Мои цели" hint={loading?"Дневник":"В работе · "+active.length+"   /   В архиве · "+archived.length} back="dashboard" links={[["daily","На сегодня"],["links","Связи целей"]]} />
+      <Section image="goals" title="Мои цели" hint={loading?"Larpix":"В работе · "+active.length+"   /   В архиве · "+archived.length} back="dashboard" links={[["daily","На сегодня"],["links","Связи целей"]]} />
 
       <div className="space-y-3">
         {loading &&
