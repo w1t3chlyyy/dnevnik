@@ -231,3 +231,4 @@ body {
   .rise-in, .float-slow, .goal-leaving, .completion-glow { animation: none !important; }
   .progress-fill { transition: none !important; }
 }
+.appBack{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:white;background:#185beacc;backdrop-filter:blur(22px);padding:14px 24px;border:1px solid #ffffff45;box-shadow:0 6px 28px #0007;border-radius:40px;z-index:90}

@@ -1,4 +1,5 @@
 "use client";
+import {appData} from "@/lib/appSession";
 import { useState, useEffect, useRef } from "react";
 import {
   ChevronRight,
@@ -42,7 +43,7 @@ export default function Catalog() {
     enabled = accounts.enabled.includes(key);
   const mail = ["mailru", "yandex", "gmail"].includes(key);
   async function refresh() {
-    if (!window.Telegram?.WebApp?.initData) return;
+    if (!appData()) return;
     try {
       const data = await apiGet("/api/integrations");
       if (data.enabled) setAccounts(data);
@@ -67,7 +68,7 @@ export default function Catalog() {
     select(k);
   }
   async function load(k, op, query) {
-    if (!window.Telegram?.WebApp?.initData) {
+    if (!appData()) {
       setResult({ error: "Откройте Larpix из Telegram." });
       return;
     }
@@ -107,7 +108,7 @@ export default function Catalog() {
         return;
       }
       const url = externalAction(key, values);
-      if (window.Telegram?.WebApp?.initData)
+      if (appData())
         window.Telegram.WebApp.openLink(url);
       else window.open(url, "_blank", "noopener,noreferrer");
     } catch (e) {

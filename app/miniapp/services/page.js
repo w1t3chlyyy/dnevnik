@@ -1,4 +1,5 @@
 "use client";
+import {appData} from "@/lib/appSession";
 import Section from "@/components/Section";
 import Link from "next/link";
 import { useState, useRef } from "react";
@@ -47,7 +48,7 @@ export default function Studio() {
     try {
       if (mode === 0 && q) setLinks(markets(q));
       else if (mode === 1 || mode === 3) {
-        if (!window.Telegram?.WebApp?.initData) {
+        if (!appData()) {
           setNote("Откройте Larpix в Telegram.");
           return;
         }

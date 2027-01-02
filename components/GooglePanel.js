@@ -1,4 +1,5 @@
 "use client";
+import {appData} from "@/lib/appSession";
 import { useEffect, useState, useRef } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/apiClient";
@@ -14,7 +15,7 @@ export default function GooglePanel({ children }) {
     [nextPage, setNextPage] = useState(""),
     [note, say] = useState("");
   async function refresh() {
-    if (!window.Telegram?.WebApp?.initData) return;
+    if (!appData()) return;
     try {
       const a = await apiGet("/api/google");
       setAccount(a);
@@ -56,7 +57,7 @@ export default function GooglePanel({ children }) {
     if (allowed) run(() => apiGet("/api/google?app=" + k));
   }
   async function run(fn, append = false) {
-    if (!window.Telegram?.WebApp?.initData) {
+    if (!appData()) {
       say("Откройте приложение из чата с ботом.");
       return;
     }

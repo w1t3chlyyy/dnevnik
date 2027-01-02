@@ -1,0 +1,33 @@
+body:has(.larp){padding:0;overflow:hidden}
+.larp{--glass:linear-gradient(130deg,#ffffff18,transparent 65%),#101c32b8;position:fixed;inset:0;margin:auto;max-width:600px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 15% 15%,#194573,transparent 53%),radial-gradient(ellipse at 100% 95%,#113a63,transparent 53%),#07101f;color:white;font:16px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;isolation:isolate}
+.larp:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg width='154' height='155' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c7e6ff' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M15 35l35-20-14 37-6-11-15-6 35-20-20 26m70 56q13-20 26-4t-19 34q-21-21-7-30zM25 110q13-2 14-16 3 13 14 16-12 1-14 15-1-13-14-15z'/%3E%3Cellipse cx='108' cy='36' rx='15' ry='15'/%3E%3Cellipse cx='108' cy='36' rx='25' ry='7' transform='rotate(-32 108 36)'/%3E%3Ccircle cx='67' cy='70' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+.larp header,.larp form,.larp button,.larp aside a,.larp aside div,.larp .primary{display:flex;align-items:center;justify-content:center;gap:10px}
+.larp header{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:14px;right:14px;justify-content:space-between;z-index:2}
+.larp header>*,.larp form,.larp aside,.larp .welcome button,.larp .day{background:var(--glass);border:1px solid #ffffff34;box-shadow:inset 0 1px #fff2,0 6px 18px #0002;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-radius:32px}
+.larp header button,.larp header img{width:46px;height:46px}
+.larp header div{text-align:center;padding:5px 24px}
+.larp small{display:block;font-size:12px;color:#bdd4ed}
+.larp section{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:calc(83px + env(safe-area-inset-top)) 12px 12px}
+.larp section:before{content:"";margin-top:auto}
+.larp .line{display:flex;flex-direction:column}
+.larp article{white-space:pre-wrap;overflow-wrap:anywhere;max-width:86%;padding:9px 13px;animation:rise .2s ease-out}
+.larp .assistant{align-self:flex-start;border-radius:21px 21px 21px 5px;background:#20324b}
+.larp .user{align-self:flex-end;border-radius:21px 21px 5px;background:linear-gradient(140deg,#258dff,#225aea)}
+.larp time{display:inline-flex;float:right;gap:3px;font-size:11px;margin:7px 0 -3px 12px;opacity:.8}
+.larp article a{display:block;margin-top:9px;color:#88ceff}
+.larp .day{margin:10px auto;padding:4px 13px;color:white}
+.larp form{margin:0 12px calc(env(safe-area-inset-bottom) + 10px);padding:6px 6px 6px 17px}
+.larp textarea,.larp input{border:none;background:transparent;color:white;resize:none;outline:none;font:inherit;flex:1;min-width:0;padding:4px 0}
+.larp form button,.larp .primary{background:#287fff;border-radius:40px;padding:9px}
+.larp button:disabled{opacity:.54}.larp button:active{transform:scale(.95)}
+.larp .shade{position:absolute;inset:0;background:#02061366;z-index:3;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px)}
+.larp aside{width:min(322px,94%);max-height:100%;overflow:auto;padding:18px;animation:rise .22s}
+.larp aside a,.larp aside div,.larp aside>button{justify-content:flex-start;padding:12px 5px;font-size:16px}
+.larp aside div{justify-content:space-between;font-size:22px}
+.larp aside a svg:first-child{color:#8bc7ff}.larp aside a svg:last-child{margin-left:auto;opacity:.45}.larp aside>button{color:#ffabae}
+.larp.login,.larp .welcome{justify-content:center;text-align:center;align-items:center;gap:14px;padding:24px}
+.larp.login img,.larp .welcome img{width:94px;border-radius:27px;margin:auto;box-shadow:0 8px 32px #0469ff44}
+.larp.login img{margin:0}.larp.login h1,.larp h2{font:bold 30px system-ui;letter-spacing:-1px}
+.larp.login form,.larp .primary{width:100%;max-width:340px;margin:0}.larp .primary{padding:16px}
+.larp .welcome{margin:auto 0}.larp .welcome button{margin:10px auto;padding:12px 16px;font-size:14px}.larp .welcome p,.larp.login p{color:#c6daef;margin-bottom:16px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}

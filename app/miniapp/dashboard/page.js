@@ -1,4 +1,5 @@
 "use client";
+import {appData} from "@/lib/appSession";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -30,7 +31,7 @@ export default function Home() {
     function refresh() {
       if (document.hidden) return;
       time(Date.now());
-      if (!window.Telegram?.WebApp?.initData) {
+      if (!appData()) {
         set({ outside: true });
         return;
       }
